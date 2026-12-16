@@ -1,0 +1,242 @@
+schema_version: 1
+
+palettes:
+  editorial:
+    name: Editorial
+    description: Sofisticada, discreta e equilibrada.
+    colors:
+      accent-1:
+        light: "#285E70"
+        dark: "#80BCCB"
+      accent-2:
+        light: "#70568E"
+        dark: "#B5A0D6"
+      accent-3:
+        light: "#35634E"
+        dark: "#83B69A"
+      accent-4:
+        light: "#A65E43"
+        dark: "#D99A7F"
+      accent-5:
+        light: "#A48638"
+        dark: "#D4B86F"
+
+  botanical:
+    name: Botanical
+    description: Inspirada na natureza, no crescimento e na transformação.
+    colors:
+      accent-1:
+        light: "#35634E"
+        dark: "#83B69A"
+      accent-2:
+        light: "#788651"
+        dark: "#B5C18D"
+      accent-3:
+        light: "#B29B67"
+        dark: "#DCC797"
+      accent-4:
+        light: "#607D8B"
+        dark: "#9DBFCB"
+      accent-5:
+        light: "#8F7065"
+        dark: "#C9A799"
+
+  mineral:
+    name: Mineral
+    description: Tecnológica, sóbria e contemporânea.
+    colors:
+      accent-1:
+        light: "#285E70"
+        dark: "#80BCCB"
+      accent-2:
+        light: "#526B87"
+        dark: "#9BB4D0"
+      accent-3:
+        light: "#70568E"
+        dark: "#B5A0D6"
+      accent-4:
+        light: "#557F80"
+        dark: "#94C2C2"
+      accent-5:
+        light: "#898078"
+        dark: "#C2B5A9"
+
+  pastel:
+    name: Pastel
+    description: Suave, acolhedora e delicada. Especialmente indicada para superfícies e elementos decorativos.
+    colors:
+      accent-1:
+        light: "#A9C5D6"
+        dark: "#91B5CA"
+      accent-2:
+        light: "#C3B4D8"
+        dark: "#B7A1D4"
+      accent-3:
+        light: "#B4CBB6"
+        dark: "#9EBFA4"
+      accent-4:
+        light: "#DFC3B1"
+        dark: "#D4AB98"
+      accent-5:
+        light: "#E0D3A6"
+        dark: "#D6C487"
+
+  vibrant:
+    name: Vibrant
+    description: Dinâmica e expressiva. Adequada para jogos, desafios e experiências gamificadas.
+    colors:
+      accent-1:
+        light: "#2563EB"
+        dark: "#82AAFF"
+      accent-2:
+        light: "#7C3AED"
+        dark: "#BE9CFF"
+      accent-3:
+        light: "#059669"
+        dark: "#5EE5B2"
+      accent-4:
+        light: "#EA580C"
+        dark: "#FFAC75"
+      accent-5:
+        light: "#CA8A04"
+        dark: "#FACC65"
+
+  nordic:
+    name: Nordic
+    description: Minimalismo escandinavo, serenidade e simplicidade.
+    colors:
+      accent-1:
+        light: "#526C7D"
+        dark: "#9FBACA"
+      accent-2:
+        light: "#718D85"
+        dark: "#A5C3BA"
+      accent-3:
+        light: "#A49882"
+        dark: "#D0C3AC"
+      accent-4:
+        light: "#7E819C"
+        dark: "#B7B9D3"
+      accent-5:
+        light: "#AF8275"
+        dark: "#DDB0A3"
+
+  earth:
+    name: Earth
+    description: Tons terrosos, naturais e acolhedores.
+    colors:
+      accent-1:
+        light: "#956044"
+        dark: "#D39D7C"
+      accent-2:
+        light: "#856E4B"
+        dark: "#C6AD80"
+      accent-3:
+        light: "#65734B"
+        dark: "#ACBA83"
+      accent-4:
+        light: "#A47E64"
+        dark: "#D6B49A"
+      accent-5:
+        light: "#79665E"
+        dark: "#BDA9A0"
+
+  ocean:
+    name: Ocean
+    description: Profundidade, fluidez, concentração e exploração.
+    colors:
+      accent-1:
+        light: "#244B72"
+        dark: "#8AAFD9"
+      accent-2:
+        light: "#287D8E"
+        dark: "#79C7D4"
+      accent-3:
+        light: "#408D80"
+        dark: "#80CDBB"
+      accent-4:
+        light: "#6475A4"
+        dark: "#A9B5E2"
+      accent-5:
+        light: "#7494AD"
+        dark: "#A7C9DF"
+
+  aurora:
+    name: Aurora
+    description: Criatividade, descoberta e inovação, com influência futurista.
+    colors:
+      accent-1:
+        light: "#6654A1"
+        dark: "#B5A6F0"
+      accent-2:
+        light: "#387E94"
+        dark: "#80D1E2"
+      accent-3:
+        light: "#41886B"
+        dark: "#85D3AF"
+      accent-4:
+        light: "#A65A83"
+        dark: "#E5A0CB"
+      accent-5:
+        light: "#546CC1"
+        dark: "#A0B5FF"
+
+  vintage:
+    name: Vintage
+    description: Identidade clássica, acadêmica e artesanal.
+    colors:
+      accent-1:
+        light: "#914F42"
+        dark: "#D49A8C"
+      accent-2:
+        light: "#9B803D"
+        dark: "#D3BB77"
+      accent-3:
+        light: "#4F715C"
+        dark: "#9BBDA3"
+      accent-4:
+        light: "#486779"
+        dark: "#8EAFBF"
+      accent-5:
+        light: "#806B87"
+        dark: "#BAA6C5"
+
+  nocturne:
+    name: Nocturne
+    description: Atmosfera cinematográfica, tecnológica e sofisticada.
+    colors:
+      accent-1:
+        light: "#354B70"
+        dark: "#91A9D8"
+      accent-2:
+        light: "#654C86"
+        dark: "#B9A0E4"
+      accent-3:
+        light: "#376D71"
+        dark: "#80BEC2"
+      accent-4:
+        light: "#80556F"
+        dark: "#C899B9"
+      accent-5:
+        light: "#927548"
+        dark: "#D1B37D"
+
+  monochromatic:
+    name: Monochromatic
+    description: Hierarquia visual baseada em tons neutros, com mínima interferência na identidade principal.
+    colors:
+      accent-1:
+        light: "#303840"
+        dark: "#E0E5E8"
+      accent-2:
+        light: "#4F5B65"
+        dark: "#C0C9D0"
+      accent-3:
+        light: "#65737D"
+        dark: "#A0AEB8"
+      accent-4:
+        light: "#849098"
+        dark: "#8696A2"
+      accent-5:
+        light: "#A4AEB4"
+        dark: "#6A7E8D"

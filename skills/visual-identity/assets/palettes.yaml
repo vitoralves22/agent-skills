@@ -1,0 +1,30 @@
+petroleum-blue:
+  primary: "#285E70"
+  primary_dark: "#80BCCB"
+  primary_soft: "#DEE9EB"
+  primary_deep: "#20363D"
+forest-green:
+  primary: "#35634E"
+  primary_dark: "#83B69A"
+  primary_soft: "#E0EAE2"
+  primary_deep: "#243A30"
+mineral-violet:
+  primary: "#70568E"
+  primary_dark: "#B5A0D6"
+  primary_soft: "#EAE3F0"
+  primary_deep: "#352B45"
+terracotta:
+  primary: "#A65E43"
+  primary_dark: "#D99A7F"
+  primary_soft: "#F0E2D9"
+  primary_deep: "#432D25"
+olive-green:
+  primary: "#626D40"
+  primary_dark: "#ADB980"
+  primary_soft: "#E7EADB"
+  primary_deep: "#333B26"
+editorial-red:
+  primary: "#C82020"
+  primary_dark: "#F87171"
+  primary_soft: "#F3DCDC"
+  primary_deep: "#482626"

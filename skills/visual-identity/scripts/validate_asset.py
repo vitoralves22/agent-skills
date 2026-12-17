@@ -918,50 +918,139 @@ def _world_matrices(layers: list[PreparedLayer], t: float) -> dict[str, Mat2D]:
     return cache
 
 
-def _sample_times(layers: list[PreparedLayer], cycles: int, samples_per_segment: int) -> tuple[float, list[float], list[float]]:
-    durations = [
-        float(l.spec["motion"]["duration"])
-        for l in layers
-        if l.spec.get("motion") and float(l.spec["motion"].get("duration", 0.0)) > 0.0
+def _sample_times(
+    layers: list[PreparedLayer],
+    cycles: int,
+    samples_per_segment: int,
+    playback: str = "continuous",
+    max_time: float | None = None,
+) -> tuple[float, list[float], list[float], float, int]:
+    motion_layers = [
+        l for l in layers
+        if isinstance(l.spec.get("motion"), dict)
     ]
-    if not durations:
-        return 0.0, [0.0], []
+    valid_animated = [
+        l for l in motion_layers
+        if float(l.spec["motion"].get("duration", 0.0)) > 0.0
+        and len(l.spec["motion"].get("keyframes") or []) >= 2
+    ]
+    if not valid_animated:
+        return 0.0, [0.0], [], 0.0, 0
+
+    durations = [float(l.spec["motion"]["duration"]) for l in valid_animated]
     cycle_period = max(durations)
-    eps = max(1e-4, cycle_period * 1e-4)
+    eps = max(1e-4, min(durations) * 1e-4)
 
-    # Collect normalized keyframe instants across layers
-    norm_pts = {0.0, 0.5, 1.0}
-    for l in layers:
-        m = l.spec.get("motion") or {}
+    # Determine target observation window accounting for per-layer delays and playback mode.
+    target_ends: list[float] = []
+    for l in valid_animated:
+        m = l.spec["motion"]
+        dur = float(m["duration"])
+        delay = max(0.0, float(m.get("delay", 0.0)))
+        iters = m.get("iterations", "infinite")
+        if playback == "one-shot":
+            req_iters = float(iters) if iters != "infinite" else 1.0
+            target_ends.append(delay + req_iters * dur)
+        else:
+            target_ends.append(delay + max(1, cycles) * dur)
+
+    natural_end = max(target_ends) if target_ends else 0.0
+    end_t = float(max_time) if max_time is not None else natural_end
+    end_t = max(0.0, end_t)
+
+    times: set[float] = {0.0, round(end_t, 7)}
+    boundaries: set[float] = set()
+
+    # Sample each animated layer at its own real wall-clock keyframes, delays, directions & boundaries.
+    for l in valid_animated:
+        m = l.spec["motion"]
+        dur = float(m["duration"])
+        delay = max(0.0, float(m.get("delay", 0.0)))
+        direction = str(m.get("direction", "normal"))
+        iters = m.get("iterations", "infinite")
+        layer_eps = max(1e-4, dur * 1e-4)
+
+        if delay > 0.0 and delay <= end_t + layer_eps:
+            for dt in (delay - layer_eps, delay, delay + layer_eps):
+                if 0.0 <= dt <= end_t:
+                    times.add(round(dt, 7))
+
+        if end_t < delay - layer_eps:
+            continue
+
+        norm_pts = {0.0, 0.5, 1.0}
         for kf in m.get("keyframes") or []:
-            norm_pts.add(float(kf["t"]))
-    sorted_norm = sorted(norm_pts)
+            norm_pts.add(max(0.0, min(1.0, float(kf["t"]))))
 
-    per_cycle: set[float] = set()
-    for i in range(len(sorted_norm) - 1):
-        a, b = sorted_norm[i], sorted_norm[i + 1]
-        for s in range(samples_per_segment):
-            per_cycle.add(a + (b - a) * (s / samples_per_segment))
-    per_cycle.add(1.0)
+        max_iter_in_window = int(math.floor((end_t - delay) / dur)) + 1
+        if iters != "infinite":
+            max_iter_in_window = min(max_iter_in_window, max(1, int(math.ceil(float(iters)))))
 
-    times: set[float] = {0.0}
-    boundaries: list[float] = []
-    for c in range(cycles):
-        base_t = c * cycle_period
-        for u in per_cycle:
-            t_val = base_t + u * cycle_period
-            if t_val <= cycles * cycle_period:
-                times.add(round(t_val, 7))
-        if c > 0:
-            boundaries.append(base_t)
-            times.add(round(base_t - eps, 7))
-            times.add(round(base_t, 7))
-            times.add(round(base_t + eps, 7))
-    end_t = cycles * cycle_period
-    boundaries.append(end_t)
-    times.add(round(end_t - eps, 7))
-    times.add(round(end_t, 7))
-    return cycle_period, sorted(times), boundaries
+        for k in range(max_iter_in_window):
+            iter_start = delay + k * dur
+            if iter_start > end_t + layer_eps:
+                break
+            if direction == "normal":
+                reversed_iter = False
+            elif direction == "reverse":
+                reversed_iter = True
+            elif direction == "alternate":
+                reversed_iter = (k % 2 == 1)
+            elif direction == "alternate-reverse":
+                reversed_iter = (k % 2 == 0)
+            else:
+                reversed_iter = False
+
+            real_us = sorted({(1.0 - u) if reversed_iter else u for u in norm_pts})
+            for i in range(len(real_us) - 1):
+                a, b = real_us[i], real_us[i + 1]
+                for s in range(max(1, samples_per_segment)):
+                    u = a + (b - a) * (s / max(1, samples_per_segment))
+                    t_val = iter_start + u * dur
+                    if 0.0 <= t_val <= end_t:
+                        times.add(round(t_val, 7))
+            for u in real_us:
+                t_val = iter_start + u * dur
+                if 0.0 <= t_val <= end_t:
+                    times.add(round(t_val, 7))
+
+            bt = delay + (k + 1) * dur
+            if bt <= end_t + layer_eps:
+                boundaries.add(round(bt, 7))
+                for dt in (bt - layer_eps, bt, bt + layer_eps):
+                    if 0.0 <= dt <= end_t:
+                        times.add(round(dt, 7))
+
+        if iters != "infinite":
+            total_end = delay + float(iters) * dur
+            if total_end <= end_t + layer_eps:
+                for dt in (total_end - layer_eps, total_end, total_end + layer_eps):
+                    if 0.0 <= dt <= end_t:
+                        times.add(round(dt, 7))
+
+    sorted_times = sorted(times)
+    max_sampled = sorted_times[-1] if sorted_times else 0.0
+
+    # Count only complete cycles genuinely sampled AFTER each layer's delay.
+    layer_completed: list[int] = []
+    for l in motion_layers:
+        if l.spec.get("intentional_hold") or l.spec.get("allow_static"):
+            continue
+        m = l.spec["motion"]
+        dur = float(m.get("duration", 0.0))
+        kfs = m.get("keyframes") or []
+        if dur <= 0.0 or len(kfs) < 2:
+            layer_completed.append(0)
+            continue
+        delay = max(0.0, float(m.get("delay", 0.0)))
+        active_span = max(0.0, max_sampled - delay)
+        iters = m.get("iterations", "infinite")
+        if iters != "infinite":
+            active_span = min(active_span, float(iters) * dur)
+        layer_completed.append(int(math.floor((active_span + eps) / dur)))
+
+    cycles_checked = min(layer_completed) if layer_completed else 0
+    return cycle_period, sorted_times, sorted(boundaries), end_t, cycles_checked
 
 
 def _in_joint_zone(x: int, y: int, layer: PreparedLayer, extra: float = 2.0) -> bool:
@@ -1055,6 +1144,7 @@ def validate_manifest(
     *,
     cycles_override: int | None = None,
     samples_override: int | None = None,
+    max_time_override: float | None = None,
     zoom_dir: Path | None = None,
     zoom_factor: int = 6,
 ) -> dict[str, Any]:
@@ -1068,6 +1158,9 @@ def validate_manifest(
     playback = str(manifest.get("playback", "continuous"))
     cycles = int(cycles_override if cycles_override is not None else manifest.get("cycles", 3))
     samples = int(samples_override if samples_override is not None else manifest.get("samples_per_segment", 8))
+    max_time = max_time_override if max_time_override is not None else manifest.get("max_time")
+    if max_time is not None:
+        max_time = float(max_time)
 
     decorative_summary: list[dict[str, Any]] = []
     highlight_pixels_by_defect: dict[int, list[tuple[int, int]]] = {}
@@ -1358,8 +1451,12 @@ def validate_manifest(
     # ------------------------------------------------------------------
     # 4. Articulation, transform hierarchy, temporal & dynamic clip checks
     # ------------------------------------------------------------------
-    cycle_period, sample_times, cycle_boundaries = _sample_times(layers, cycles, samples)
+    has_motion_decl = any(isinstance(l.spec.get("motion"), dict) for l in layers)
+    cycle_period, sample_times, cycle_boundaries, observed_end_t, observed_cycles = _sample_times(
+        layers, cycles, samples, playback=playback, max_time=max_time
+    )
     world_by_t = {t: _world_matrices(layers, t) for t in sample_times}
+    temporal_defect_start = len(defects)
 
     # Find timestamp of maximum overall motion amplitude (for extreme inspection render)
     extreme_t = 0.0
@@ -1585,19 +1682,108 @@ def validate_manifest(
                 ctx={"time": worst_clip_t, "mode": "frame", "layer": layer.id},
             )
 
-    # 4d. Cycle continuity, ended child timelines, phase drift & non-uniform distortion
+    # 4d. Cycle continuity, ended child timelines, empty/immobile layers, delay sufficiency & phase drift
+    if playback != "static" and has_motion_decl:
+        for layer in layers:
+            motion = layer.spec.get("motion")
+            if not isinstance(motion, dict):
+                continue
+            is_hold = bool(layer.spec.get("intentional_hold") or layer.spec.get("allow_static") or playback == "hold")
+            dur = float(motion.get("duration", 0.0))
+            kfs = motion.get("keyframes") or []
+            if (dur <= 0.0 or len(kfs) < 2) and not is_hold:
+                add_defect(
+                    {
+                        "code": "empty_motion_timeline",
+                        "layer": layer.id,
+                        "duration": dur,
+                        "keyframe_count": len(kfs),
+                        "detail": (
+                            f"Layer {layer.id!r} declares a motion timeline with duration={dur}s and "
+                            f"{len(kfs)} keyframe(s); cannot certify animated cycles."
+                        ),
+                        "remediation": (
+                            "Provide at least two valid keyframes and positive duration, remove 'motion' for "
+                            "static-only checks, or mark intentional_hold=true."
+                        ),
+                    },
+                    ctx={"time": 0.0, "mode": "frame", "layer": layer.id},
+                )
+                continue
+
+            if not is_hold and dur > 0.0 and len(kfs) >= 2:
+                delay = max(0.0, float(motion.get("delay", 0.0)))
+                active_ts = [t for t in sample_times if t >= delay - 1e-6]
+                if active_ts:
+                    base_pose = eval_motion(motion, active_ts[0])
+                    max_delta = 0.0
+                    for t in active_ts[1:]:
+                        cur_pose = eval_motion(motion, t)
+                        delta = max(
+                            abs(cur_pose["tx"] - base_pose["tx"]),
+                            abs(cur_pose["ty"] - base_pose["ty"]),
+                            abs(cur_pose["rotate"] - base_pose["rotate"]),
+                            abs(cur_pose["sx"] - base_pose["sx"]) * 100.0,
+                            abs(cur_pose["sy"] - base_pose["sy"]) * 100.0,
+                        )
+                        if delta > max_delta:
+                            max_delta = delta
+                    if max_delta < 1e-4:
+                        add_defect(
+                            {
+                                "code": "immobile_motion_layer",
+                                "layer": layer.id,
+                                "max_pose_delta": round(max_delta, 6),
+                                "detail": (
+                                    f"Layer {layer.id!r} declares an animated timeline but remained immobile "
+                                    f"across {len(active_ts)} active samples."
+                                ),
+                                "remediation": (
+                                    "Fix keyframe values so the layer animates as intended, or mark "
+                                    "intentional_hold=true / playback='static' if stillness is deliberate."
+                                ),
+                            },
+                            ctx={"time": active_ts[0], "mode": "frame", "layer": layer.id},
+                        )
+
+    if playback == "continuous" and has_motion_decl and cycles > 0:
+        non_hold_animated = [
+            l for l in layers
+            if isinstance(l.spec.get("motion"), dict)
+            and not (l.spec.get("intentional_hold") or l.spec.get("allow_static"))
+        ]
+        if non_hold_animated and observed_cycles < cycles:
+            add_defect(
+                {
+                    "code": "insufficient_temporal_evidence",
+                    "required_cycles": cycles,
+                    "observed_cycles": observed_cycles,
+                    "observed_end_time": round(observed_end_t, 4),
+                    "detail": (
+                        f"Only {observed_cycles} complete post-delay cycle(s) were sampled within "
+                        f"t=[0, {observed_end_t:.3f}s]; continuous validation requires {cycles} cycles."
+                    ),
+                    "remediation": (
+                        "Extend the observation window past layer delays to sample at least "
+                        f"{cycles} complete cycles for every animated layer."
+                    ),
+                },
+                ctx={"time": observed_end_t, "mode": "frame"},
+            )
+
     if playback == "continuous" and cycle_period > 0.0:
         eps = max(1e-4, cycle_period * 1e-4)
         for layer in layers:
             motion = layer.spec.get("motion")
-            if not motion or float(motion.get("duration", 0.0)) <= 0.0:
+            if not isinstance(motion, dict) or float(motion.get("duration", 0.0)) <= 0.0 or len(motion.get("keyframes") or []) < 2:
                 continue
             dur = float(motion["duration"])
-            delay = float(motion.get("delay", 0.0))
+            delay = max(0.0, float(motion.get("delay", 0.0)))
             iters = motion.get("iterations", "infinite")
             if iters != "infinite":
                 total_active = delay + float(iters) * dur
-                if total_active < cycles * cycle_period - eps:
+                required_end = delay + cycles * dur
+                if total_active < min(observed_end_t, required_end) - eps:
                     add_defect(
                         {
                             "code": "ended_child_timeline",
@@ -1614,11 +1800,11 @@ def validate_manifest(
                     )
                     continue
 
-            # Check wrap continuity at each own cycle boundary
-            layer_cycles = max(1, int(math.floor((cycles * cycle_period - delay) / dur)))
+            # Check wrap continuity at each own cycle boundary actually reached in the window
+            layer_cycles = max(0, int(math.floor((observed_end_t - delay + eps) / dur)))
             for k in range(1, min(layer_cycles, cycles) + 1):
                 bt = delay + k * dur
-                if bt > cycles * cycle_period + eps:
+                if bt > observed_end_t + eps:
                     continue
                 before = eval_motion(motion, bt - eps)
                 after = eval_motion(motion, bt + eps)
@@ -1648,7 +1834,7 @@ def validate_manifest(
             # Check phase drift relative to animated parent across cycles
             if layer.parent is not None and not layer.spec.get("independent_phase"):
                 pm = by_id[layer.parent].spec.get("motion")
-                if pm and float(pm.get("duration", 0.0)) > 0.0:
+                if isinstance(pm, dict) and float(pm.get("duration", 0.0)) > 0.0 and len(pm.get("keyframes") or []) >= 2:
                     pdur = float(pm["duration"])
                     ratio = pdur / dur
                     nearest = round(ratio)
@@ -1811,11 +1997,52 @@ def validate_manifest(
             write_png(out_path, sheet)
             artifacts.append(str(out_path))
 
+    has_temporal_defects = len(defects) > temporal_defect_start
+    if playback == "static":
+        motion_evaluated = True
+        evaluation_scope = "static_verified"
+        temporal_status = "failed" if has_temporal_defects else "static_verified"
+        temporal_notice = "Static pose verified; continuous decorative motion is intentionally inactive."
+    elif not has_motion_decl:
+        motion_evaluated = False
+        evaluation_scope = "static_only"
+        temporal_status = "not_evaluated"
+        temporal_notice = (
+            "Static layer integrity checked; no animation timelines were provided, so motion playback was not evaluated."
+        )
+    else:
+        motion_evaluated = True
+        evaluation_scope = "static_and_motion"
+        if has_temporal_defects:
+            temporal_status = "failed"
+            temporal_notice = "Temporal or articulation defects were detected during playback evaluation."
+        elif playback == "one-shot":
+            temporal_status = "one_shot_verified"
+            temporal_notice = f"One-shot animation verified through completion ({observed_cycles} iteration(s))."
+        elif playback == "hold" or all(
+            l.spec.get("intentional_hold") or l.spec.get("allow_static")
+            for l in layers
+            if isinstance(l.spec.get("motion"), dict)
+        ):
+            temporal_status = "hold_verified"
+            temporal_notice = "Intentional hold behavior verified across sampled timestamps."
+        else:
+            temporal_status = "verified"
+            temporal_notice = (
+                f"Continuous motion verified across {observed_cycles} post-delay cycle(s) "
+                f"(t=[0, {observed_end_t:.3f}s])."
+            )
+
     return {
         "passed": len(defects) == 0,
         "canvas": [cw, ch],
         "playback": playback,
-        "cycles_checked": cycles if cycle_period > 0 else 0,
+        "motion_evaluated": motion_evaluated,
+        "evaluation_scope": evaluation_scope,
+        "temporal_status": temporal_status,
+        "temporal_notice": temporal_notice,
+        "cycles_checked": observed_cycles if (motion_evaluated and playback != "static") else 0,
+        "observed_end_time": round(observed_end_t, 4),
         "timestamps_sampled": len(sample_times),
         "extreme_time": round(extreme_t, 4),
         "layers_checked": len(layers),
@@ -1871,6 +2098,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mask", action="append", help="Optional LAYER_ID=MASK_PNG pair (quick mode)")
     parser.add_argument("--cycles", type=int, help="Number of complete motion cycles to sample (default: 3)")
     parser.add_argument("--samples", type=int, help="Sub-samples per keyframe interval (default: 8)")
+    parser.add_argument("--max-time", type=float, help="Optional maximum observation window in seconds")
     parser.add_argument("--zoom-dir", type=Path, help="Optional output directory for enlarged inspection PNGs")
     parser.add_argument("--zoom", type=int, default=6, help="Magnification factor for zoom crops (default: 6)")
     args = parser.parse_args(argv)
@@ -1887,6 +2115,7 @@ def main(argv: list[str] | None = None) -> int:
             base_dir,
             cycles_override=args.cycles,
             samples_override=args.samples,
+            max_time_override=args.max_time,
             zoom_dir=args.zoom_dir,
             zoom_factor=args.zoom,
         )

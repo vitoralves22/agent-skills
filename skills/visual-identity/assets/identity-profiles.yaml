@@ -15,9 +15,24 @@ profiles:
       art-direction: editorial
       composition-mode: enhanced
       surface-treatment: atmospheric
-    direction: Realismo editorial atemporal com materiais plausíveis, texturas seletivas, luz direcional suave e sombras coerentes. Usar azul petróleo como referência e toques contidos de cobre, terracota ou dourado.
+    direction: Realismo editorial atemporal com materiais plausíveis, texturas seletivas, luz direcional suave e sombras coerentes.
+    palette_guidance: Coordenar azul petróleo como marca dominante sobre neutros quentes, com toques contidos de cobre, terracota ou dourado em detalhes funcionais elegíveis.
     composition: Dar presença ao elemento institucional com enquadramento cinematográfico, profundidade discreta e espaço negativo em torno da tipografia.
+    composition_modes:
+      enhanced: Dar presença ao elemento institucional com enquadramento cinematográfico, profundidade discreta e espaço negativo em torno da tipografia.
+      immersive: Integrar o sujeito institucional ao palco editorial por camadas coordenadas de luz direcional, plano de fundo sutil e perspectiva contida dentro dos limites existentes, mantendo espaço negativo em torno da tipografia.
     surfaces: Concentrar a atmosfera nos destaques e preservar fundos neutros sob leitura e interação.
+    surface_treatments:
+      neutral: Manter planos editoriais neutros e limpos, diferenciando hierarquia por filetes discretos, tipografia e sombras de contato mínimas.
+      tinted: Aplicar fundos tonais suaves derivados dos tokens elegíveis em cabeçalhos e cartões focais, mantendo áreas de leitura neutras.
+      atmospheric: Concentrar a atmosfera nos destaques com luz direcional suave e profundidade localizada, preservando fundos neutros sob leitura e interação.
+    ui:
+      typography: Estabelecer contraste tipográfico claro entre títulos editoriais de presença (peso, tracking ou serifa compatível com o design system) e corpo sóbrio de leitura prolongada.
+      actions: Usar a cor principal da marca na ação primária com alto contraste; manter ações secundárias contidas com borda fina e fundo neutro ou suave.
+      cards_and_categories: Estruturar cartões em neutros quentes com filetes discretos, separadores finos e acentos funcionais contidos (cobre, terracota ou dourado quando elegíveis); não contar accent-1 como segunda cor distinta quando coincidir com a marca.
+      navigation: Destacar o item ativo com filete fino ou superfície tonal discreta da marca, preservando ordem, alvos e foco nítido.
+      icons: Preferir ícones de traço limpo em tom neutro ou de categoria, reservando reflexos metálicos sutis apenas para pontos focais.
+      surfaces_and_forms: Preservar fundos neutros quentes sob leitura prolongada e formulários, controles bem delimitados, foco evidente e estados semânticos intactos.
     roles:
       hero: Evidenciar o material e o volume do motivo principal sem competir com o título.
       work: Manter o ritmo tipográfico e reservar os acentos para distinções úteis.
@@ -44,15 +59,40 @@ profiles:
       art-direction: luminous
       composition-mode: enhanced
       surface-treatment: atmospheric
+    direction: Sugerir transformação por iridescência controlada e reflexos que acompanham a forma, com volume e incidência de luz plausíveis.
+    palette_guidance: Combinar profundidade, violeta da marca e acentos em turquesa, usando o papel explícito de ação principal em pêssego com texto escuro quando acessível e respeitando overrides.
     art_colors:
       turquoise: "#15C7B7"
       luminous-blue: "#3A7CFF"
       violet: "#9B5CFF"
       peach: "#F3B29D"
       deep-charcoal: "#0D0E12"
-    direction: Sugerir transformação por iridescência controlada e reflexos que acompanham a forma, com volume e incidência de luz plausíveis.
+    action_colors:
+      light:
+        fill: "#F3B29D"
+        text: "#0D0E12"
+        border: "#8A4F3C"
+        note: Papel explícito para ação principal em pêssego com texto escuro (~10,72:1); verificar contraste de borda >= 3:1 contra o fundo claro final ou recorrer ao primário da marca. Respeita overrides.
+      dark:
+        fill: "#F3B29D"
+        text: "#0D0E12"
+        note: Papel explícito para ação principal em pêssego luminoso com texto escuro (~10,72:1) sobre base profunda; medir no fundo final e respeitar overrides.
     composition: Organizar planos de profundidade em torno do motivo institucional e manter os efeitos fora da área de leitura.
+    composition_modes:
+      enhanced: Organizar planos de profundidade em torno do motivo institucional e manter os efeitos fora da área de leitura.
+      immersive: Envolver o sujeito institucional em camadas coordenadas de profundidade e iluminação focal contida dentro da região existente, preservando legibilidade absoluta dos títulos e controles.
     surfaces: Graduar a luz suavemente em áreas expressivas. Evitar neon generalizado e partículas permanentes.
+    surface_treatments:
+      neutral: Preservar planos neutros limpos e concentrar a linguagem luminosa exclusivamente na arte e nos marcadores de estado.
+      tinted: Usar superfícies tonais contidas em violeta ou turquesa nos cartões focais sem gradientes competitivos sob o texto.
+      atmospheric: Graduar a luz suavemente em áreas expressivas com profundidade localizada. Evitar neon generalizado e partículas permanentes.
+    ui:
+      typography: Aplicar hierarquia nítida e contemporânea com títulos de forte contraste e corpo calmo, livre de brilho ou sobreposições luminosas.
+      actions: Aplicar o papel explícito de ação principal do perfil quando ativo e acessível no fundo final (respeitando overrides); usar ação secundária com fundo neutro ou translúcido e borda nítida.
+      cards_and_categories: Combinar superfícies sóbrias de profundidade com bordas de categoria limpas e distintas; não contar accent-1 como segunda cor distinta quando coincidir com a marca.
+      navigation: Sinalizar o item ativo com indicador luminoso contido e contraste estável, sem halo difuso sobre rótulos ou foco.
+      icons: Manter ícones nítidos com acento pontual por categoria e contorno legível nos dois temas.
+      surfaces_and_forms: Proteger leitura prolongada e formulários com planos estáveis de alto contraste, foco inequívoco e estados semânticos preservados.
     roles:
       hero: Integrar a iluminação ao sujeito e preservar o núcleo legível sem halo.
       celebration: Concentrar energia em realces localizados, com rastros ou partículas apenas se o movimento permitir.
@@ -75,9 +115,24 @@ profiles:
       art-direction: botanical
       composition-mode: enhanced
       surface-treatment: atmospheric
-    direction: Sugerir crescimento e equilíbrio por materiais naturais, luz filtrada, verdes profundos e neutros quentes.
+    direction: Sugerir crescimento e equilíbrio por materiais naturais, luz filtrada e neutros quentes.
+    palette_guidance: Coordenar verdes profundos da marca com neutros quentes e acentos botânicos suaves em detalhes categóricos.
     composition: Usar contornos orgânicos e respiro em torno do sujeito. Incluir elementos ambientais apenas quando pertencem à identidade existente.
+    composition_modes:
+      enhanced: Usar contornos orgânicos e respiro em torno do sujeito. Incluir elementos ambientais apenas quando pertencem à identidade existente.
+      immersive: Integrar o sujeito a planos orgânicos de luz filtrada e profundidade suave dentro dos limites existentes, sem acrescentar flora ou elementos ausentes da identidade.
     surfaces: Preferir texturas discretas fora dos blocos de conteúdo e passagens suaves de luz.
+    surface_treatments:
+      neutral: Manter bases neutras quentes e calmas, usando apenas contornos suaves e separação funcional limpa.
+      tinted: Aplicar tons naturais suaves nos marcadores e cartões de destaque, mantendo áreas de trabalho livres de ruído visual.
+      atmospheric: Preferir texturas discretas fora dos blocos de conteúdo e passagens suaves de luz natural filtrada.
+    ui:
+      typography: Manter tipografia humana e serena com títulos equilibrados, espaçamento confortável e leitura clara sobre neutros quentes.
+      actions: Usar a marca em ação principal com contraste estável; estilizar ações secundárias em neutro quente com bordas táteis e raios orgânicos compatíveis com o design system.
+      cards_and_categories: Adotar contornos suavemente orgânicos, separação tátil e distinções categóricas sutis; não contar accent-1 como segunda cor distinta quando coincidir com a marca.
+      navigation: Destacar a navegação ativa com fundo tonal suave e indicador orgânico discreto, mantendo alvos de toque e foco claros.
+      icons: Usar ícones leves e legíveis em tons naturais de categoria, evitando brilho sintético.
+      surfaces_and_forms: Conservar materiais naturais discretos fora dos blocos de texto, formulários calmos com bordas definidas e estados semânticos preservados.
     roles:
       hero: Evidenciar textura e gesto delicado do motivo existente sem inventar plantas, animais ou objetos.
       categories: Distinguir grupos por detalhes pequenos e consistentes.
@@ -101,8 +156,23 @@ profiles:
       composition-mode: enhanced
       surface-treatment: neutral
     direction: Valorizar forma e proporção com realismo contido, iluminação natural simples e poucos efeitos.
+    palette_guidance: Combinar a marca contida em verde profundo com neutros limpos e acentos terrosos discretos por seção.
     composition: Concentrar o detalhe em um ponto focal com espaço suficiente, mantendo silhuetas claras e amplo espaço negativo.
+    composition_modes:
+      enhanced: Concentrar o detalhe em um ponto focal com espaço suficiente, mantendo silhuetas claras e amplo espaço negativo.
+      immersive: Ampliar a sensação de espaço e luz natural contida em torno do ponto focal dentro dos limites existentes, preservando rigorosamente silhueta limpa e amplo espaço negativo.
     surfaces: Preferir bases neutras, com separação funcional e sem ornamentos concorrentes.
+    surface_treatments:
+      neutral: Preferir bases neutras, com separação funcional limpa por recortes e divisórias sem ornamentos concorrentes.
+      tinted: Introduzir diferenciação tonal muito contida apenas em cabeçalhos de seção ou cartões selecionados, mantendo baixa ornamentação.
+      atmospheric: Adicionar queda de luz natural muito sutil restrita ao ponto focal, preservando todas as superfícies de leitura planas e neutras.
+    ui:
+      typography: Confiar na tipografia limpa, escala precisa e alinhamento rigoroso como principal portador de hierarquia, evitando ornamentos.
+      actions: Manter ação principal enxuta e bem contrastada na cor da marca e ação secundária com contorno fino de baixa ornamentação.
+      cards_and_categories: Separar blocos por recortes limpos e divisórias finas, reservando acentos discretos para marcadores funcionais de seção; não contar accent-1 como segunda cor distinta quando coincidir com a marca.
+      navigation: Indicar item ativo por linha fina ou contraste tonal direto, sem elevações ou gradientes decorativos.
+      icons: Utilizar glifos enxutos de contorno nítido e peso consistente em tons neutros ou contidos.
+      surfaces_and_forms: Preservar planos neutros objetivos, formulários sem texturas concorrentes, foco evidente e estados semânticos intactos.
     roles:
       hero: Reservar a representação detalhada para áreas amplas.
       compact: Reduzir textura e manter os traços essenciais da silhueta.

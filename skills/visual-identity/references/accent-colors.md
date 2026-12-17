@@ -49,7 +49,7 @@ Whenever an accent palette is active, account for every resolved slot in the [re
 | Implemented | Actual component and property consuming the role, source location and any per-theme override or derived contrast value with measurement. |
 | Observed | Visible surface, route, state and theme with rendered evidence. Label preview and application observations separately. |
 
-Inspect the rendered result for overrides, blending, hidden states and competing emphasis. A token declaration or matching hex alone proves no visible use. A brand and an accent may even share the same pair. Trace the binding before attributing that color. Distinguish a confirmed unused slot from a consumer whose rendering remains unverified.
+Inspect the rendered result for overrides, blending, hidden states and competing emphasis. A token declaration or matching hex alone proves no visible use. A brand and an accent (such as `accent-1`) may share the same pair; trace the binding before attributing that color and never count a brand-matching `accent-1` pair as a second visually distinct accent color. Distinguish a confirmed unused slot from a consumer whose rendering remains unverified.
 
 For slots with no consumers, look for unmet needs in existing recognition cues, categories, progress milestones, rewards or non-status highlights. In `expressive`, review the range of hues across relevant views for useful distinctions. Preserve brand hierarchy. Do not invent features, displace status colors or require every slot on every screen. Give an explicit reason for each unused slot and identify missing evidence separately.
 

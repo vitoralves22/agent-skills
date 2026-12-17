@@ -684,6 +684,139 @@ class AssetIntegrityTests(unittest.TestCase):
             )
             self.assertEqual(res_err.returncode, 2)
 
+    # ------------------------------------------------------------------
+    # 7. Temporal regression tests (v0.7.0 false-positive prevention)
+    # ------------------------------------------------------------------
+    def test_delayed_layers_count_only_post_delay_cycles_and_flag_gaps(self):
+        with TemporaryDirectory() as td:
+            tmp = Path(td)
+            manifest, _ = build_valid_rig(tmp)
+            # Both animated layers have duration=2s and delay=7s.
+            manifest["layers"][1]["motion"]["delay"] = 7.0
+            manifest["layers"][2]["motion"]["delay"] = 7.0
+
+            # With an observation window ending at 6s, zero post-delay cycles occurred -> must fail!
+            short = va.validate_manifest({**manifest, "max_time": 6.0}, tmp)
+            self.assertFalse(short["passed"])
+            self.assertEqual(short["cycles_checked"], 0)
+            self.assertIn("insufficient_temporal_evidence", {d["code"] for d in short["defects"]})
+
+            # With an observation window ending at 9s, only 1 post-delay cycle occurred (not 3) -> must fail!
+            partial = va.validate_manifest({**manifest, "max_time": 9.0}, tmp)
+            self.assertFalse(partial["passed"])
+            self.assertEqual(partial["cycles_checked"], 1)
+            self.assertIn("insufficient_temporal_evidence", {d["code"] for d in partial["defects"]})
+
+            # Without an artificial cutoff, sampling extends past delay=7s to observe 3 full cycles (7s..13s)
+            # and catches a real post-delay detachment that a 0..6s window would completely miss!
+            broken = json.loads(json.dumps(manifest))
+            broken["layers"][2]["inherit_transform"] = False
+            bad = va.validate_manifest(broken, tmp)
+            self.assertFalse(bad["passed"])
+            det = [d for d in bad["defects"] if d["code"] == "joint_detachment"]
+            self.assertEqual(len(det), 1)
+            self.assertGreaterEqual(det[0]["worst_time"], 7.0)
+
+            # A clean delayed rig passes once 3 full cycles after delay=7s are genuinely sampled.
+            ok = va.validate_manifest(manifest, tmp)
+            self.assertTrue(ok["passed"], ok["defects"])
+            self.assertEqual(ok["cycles_checked"], 3)
+            self.assertTrue(ok["motion_evaluated"])
+
+    def test_detects_short_delayed_child_spike_at_default_sampling(self):
+        with TemporaryDirectory() as td:
+            tmp = Path(td)
+            manifest, _ = build_valid_rig(tmp)
+            # Parent stays at duration=2s; child secondary_tip has duration=1s, delay=0.05s,
+            # and a narrow 9px spike peaking at normalized t=0.30 -> real t=0.35s.
+            manifest["layers"][2]["motion"] = {
+                "duration": 1.0,
+                "delay": 0.05,
+                "iterations": "infinite",
+                "direction": "normal",
+                "keyframes": [
+                    {"t": 0.0, "tx": 0.0},
+                    {"t": 0.29, "tx": 0.0},
+                    {"t": 0.30, "tx": 9.0},
+                    {"t": 0.31, "tx": 0.0},
+                    {"t": 1.0, "tx": 0.0},
+                ],
+            }
+
+            # Must catch the 9px detachment on default samples_per_segment=8 (no global oversampling).
+            bad = va.validate_manifest(manifest, tmp)
+            self.assertFalse(bad["passed"])
+            det = [d for d in bad["defects"] if d["code"] == "joint_detachment"]
+            self.assertEqual(len(det), 1)
+            self.assertEqual(det[0]["layer"], "secondary_tip")
+            self.assertAlmostEqual(det[0]["max_gap_px"], 9.0, delta=0.25)
+            self.assertAlmostEqual(det[0]["worst_time"] % 1.0, 0.35, delta=0.01)
+
+    def test_quick_mode_empty_keyframes_immobile_layers_and_intentional_modes(self):
+        with TemporaryDirectory() as td:
+            tmp = Path(td)
+            manifest, paths = build_valid_rig(tmp, with_decorative=True)
+
+            # 1. Quick mode (no timelines) passes static checks but unambiguously reports motion not evaluated.
+            quick_manifest = {
+                "reference": "reference.png",
+                "layers": [
+                    {"id": "base", "role": "static", "image": "base.png"},
+                    {"id": "primary_arm", "role": "articulated", "image": "primary_arm.png"},
+                    {"id": "secondary_tip", "role": "articulated", "image": "secondary_tip.png"},
+                    {"id": "sparkles", "role": "decorative", "image": "sparkles.png"},
+                ],
+            }
+            q_rep = va.validate_manifest(quick_manifest, tmp)
+            self.assertTrue(q_rep["passed"], q_rep["defects"])
+            self.assertFalse(q_rep["motion_evaluated"])
+            self.assertEqual(q_rep["cycles_checked"], 0)
+            self.assertEqual(q_rep["temporal_status"], "not_evaluated")
+            self.assertIn("not evaluated", q_rep["temporal_notice"].lower())
+
+            # 2. Empty keyframes must NOT pass or claim 3 cycles.
+            empty_kf = json.loads(json.dumps(manifest))
+            empty_kf["layers"][1]["motion"]["keyframes"] = []
+            e_rep = va.validate_manifest(empty_kf, tmp)
+            self.assertFalse(e_rep["passed"])
+            self.assertIn("empty_motion_timeline", {d["code"] for d in e_rep["defects"]})
+            self.assertLess(e_rep["cycles_checked"], 3)
+
+            # 3. Articulated layer whose keyframes produce zero movement must fail unless intentional_hold.
+            immobile = json.loads(json.dumps(manifest))
+            immobile["layers"][1]["motion"]["keyframes"] = [
+                {"t": 0.0, "rotate": 0.0},
+                {"t": 0.5, "rotate": 0.0},
+                {"t": 1.0, "rotate": 0.0},
+            ]
+            im_rep = va.validate_manifest(immobile, tmp)
+            self.assertFalse(im_rep["passed"])
+            self.assertIn("immobile_motion_layer", {d["code"] for d in im_rep["defects"]})
+
+            # 4. Intentional hold preserves passing behavior when explicitly declared.
+            immobile["layers"][1]["intentional_hold"] = True
+            hold_rep = va.validate_manifest(immobile, tmp)
+            self.assertTrue(hold_rep["passed"], hold_rep["defects"])
+
+            # 5. Intentional static playback passes without demanding cycles.
+            static_m = json.loads(json.dumps(quick_manifest))
+            static_m["playback"] = "static"
+            st_rep = va.validate_manifest(static_m, tmp)
+            self.assertTrue(st_rep["passed"], st_rep["defects"])
+            self.assertEqual(st_rep["cycles_checked"], 0)
+            self.assertEqual(st_rep["temporal_status"], "static_verified")
+
+            # 6. Intentional one-shot animation passes after completing its single iteration cleanly.
+            oneshot = json.loads(json.dumps(manifest))
+            oneshot["playback"] = "one-shot"
+            for idx in (1, 2, 3):
+                oneshot["layers"][idx]["motion"]["iterations"] = 1
+            os_rep = va.validate_manifest(oneshot, tmp)
+            self.assertTrue(os_rep["passed"], os_rep["defects"])
+            self.assertTrue(os_rep["motion_evaluated"])
+            self.assertEqual(os_rep["temporal_status"], "one_shot_verified")
+            self.assertEqual(os_rep["cycles_checked"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

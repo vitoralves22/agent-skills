@@ -349,16 +349,20 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(result["color-overrides"], {"topic": {"dark": "#BE9CFF"}, "leaf": {"dark": "#FFAC75"}})
         self.assertEqual(result["profiles"]["motion"]["id"], "luminous")
         self.assertEqual(result["profiles"]["motion"]["effective_intensity"], "expressive")
-        self.assertNotIn("composition", result["profiles"]["identity"])
+        base_comp = resolver.identity_entry("editorial-elegance")["composition"]
+        self.assertIn("composition", result["profiles"]["identity"])
+        self.assertNotEqual(result["profiles"]["identity"]["composition"], base_comp)
         self.assertEqual(set(result["profiles"]["identity"]["theme_guidance"]), {"dark"})
 
     def test_same_profile_keeps_saved_refinements_and_preserve_bypasses_expansion(self):
         saved = {"schema_version": 1, "identity-profile": "botanical-realism",
                  "surface-treatment": "tinted", "motion-profile": "static"}
+        base_surfaces = resolver.identity_entry("botanical-realism")["surfaces"]
         for request in ({}, {"identity-profile": "botanical-realism"}):
             result = resolver.resolve(request, saved, include_profiles=True)
             self.assertEqual(result["surface-treatment"], "tinted")
-            self.assertNotIn("surfaces", result["profiles"]["identity"])
+            self.assertIn("surfaces", result["profiles"]["identity"])
+            self.assertNotEqual(result["profiles"]["identity"]["surfaces"], base_surfaces)
             self.assertIsNone(result["profiles"]["motion"]["effective_intensity"])
             self.assertEqual(result["palette"]["primary"], "#35634E")
         bypass = resolver.resolve({"identity-profile": "preserve"}, saved)
@@ -379,7 +383,9 @@ class IdentityTests(unittest.TestCase):
         result = resolver.resolve({"identity-profile": "transformation-glow", "art-direction": "minimal",
                                    "motion-profile": "static", "surface-treatment": "neutral"},
                                   include_profiles=True)
-        self.assertEqual(set(result["profiles"]["identity"]), {"name", "id", "composition"})
+        self.assertEqual(set(result["profiles"]["identity"]), {"name", "id", "composition", "surfaces"})
+        self.assertNotEqual(result["profiles"]["identity"]["surfaces"],
+                            resolver.identity_entry("transformation-glow")["surfaces"])
         self.assertIsNone(result["profiles"]["motion"]["effective_intensity"])
 
     def test_operational_fields_never_come_from_identity(self):
@@ -475,3 +481,70 @@ class IdentityTests(unittest.TestCase):
             self.assertEqual(data["sources"]["scope"], "invocation")
             self.assertEqual(list(Path(tmp).iterdir()), [request])
             self.assertEqual(request.read_text(encoding="utf-8"), content)
+
+    def test_v07_ui_guidance_action_colors_and_effective_overrides(self):
+        # 1. All four profiles expose complete UI guidance; transformation-glow exposes theme-scoped action_colors
+        # separate from art_colors and brand palette.
+        for name in resolver.IDENTITIES:
+            with self.subTest(profile=name):
+                res = resolver.resolve({"identity-profile": name, "scope": "all", "mode": "preview"},
+                                       include_profiles=True)
+                ident = res["profiles"]["identity"]
+                self.assertEqual(set(ident["ui"]), resolver.UI_FIELDS)
+                self.assertTrue(all(v.strip() for v in ident["ui"].values()))
+                self.assertTrue(ident["palette_guidance"].strip())
+                if name == "transformation-glow":
+                    self.assertEqual(set(ident["action_colors"]), {"light", "dark"})
+                    self.assertEqual(ident["action_colors"]["dark"]["fill"], "#F3B29D")
+                    self.assertEqual(ident["action_colors"]["dark"]["text"], "#0D0E12")
+                    self.assertNotIn("#F3B29D", res["palette"].values())
+                    # Single-theme request filters action_colors cleanly
+                    dark_only = resolver.resolve(
+                        {"identity-profile": name, "themes": "dark", "scope": "all", "mode": "preview"},
+                        include_profiles=True,
+                    )
+                    self.assertEqual(set(dark_only["profiles"]["identity"]["action_colors"]), {"dark"})
+
+        # 2. Replacing enhanced with immersive returns distinct immersive guidance; preserve omits composition/surfaces.
+        base_ed = resolver.resolve({"identity-profile": "editorial-elegance"}, include_profiles=True)
+        imm_ed = resolver.resolve(
+            {"identity-profile": "editorial-elegance", "composition-mode": "immersive"},
+            include_profiles=True,
+        )
+        self.assertNotEqual(
+            imm_ed["profiles"]["identity"]["composition"],
+            base_ed["profiles"]["identity"]["composition"],
+        )
+        pres_ed = resolver.resolve(
+            {"identity-profile": "editorial-elegance", "composition-mode": "preserve",
+             "surface-treatment": "preserve"},
+            include_profiles=True,
+        )
+        self.assertNotIn("composition", pres_ed["profiles"]["identity"])
+        self.assertNotIn("surfaces", pres_ed["profiles"]["identity"])
+
+        # 3. Overriding editorial-elegance palette to forest-green must NOT instruct petroleum blue!
+        forest_ed = resolver.resolve(
+            {"identity-profile": "editorial-elegance", "palette": "forest-green", "scope": "all", "mode": "preview"},
+            include_profiles=True,
+        )
+        serialized = json.dumps(forest_ed["profiles"]["identity"], ensure_ascii=False).lower()
+        self.assertNotIn("petróleo", serialized)
+        self.assertNotIn("petroleo", serialized)
+        self.assertEqual(forest_ed["palette"]["primary"], "#35634E")
+
+        # 4. Overriding transformation-glow palette omits default peach action_colors and art_colors.
+        forest_glow = resolver.resolve(
+            {"identity-profile": "transformation-glow", "palette": "forest-green", "scope": "all", "mode": "preview"},
+            include_profiles=True,
+        )
+        self.assertNotIn("action_colors", forest_glow["profiles"]["identity"])
+        self.assertNotIn("art_colors", forest_glow["profiles"]["identity"])
+
+        # 5. Color-only call preserves legacy output and keeps accent-mode: preserve intact.
+        color_only = resolver.resolve(
+            {"palette": "petroleum-blue", "accent-palette": "editorial", "scope": "all", "mode": "preview"}
+        )
+        self.assertEqual(color_only["accent-mode"], "preserve")
+        self.assertNotIn("identity-profile", color_only)
+        self.assertEqual(resolver.resolve_profiles(color_only), {})

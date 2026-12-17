@@ -10,6 +10,10 @@ import yaml
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 BRAND = {"primary", "primary_dark", "primary_soft", "primary_deep"}
 PAIR = {"light", "dark"}
+UI_FIELDS = {
+    "typography", "actions", "cards_and_categories",
+    "navigation", "icons", "surfaces_and_forms",
+}
 PROFILE_CHOICES = {
     "asset-style": {"preserve", "minimalist", "illustrative", "realistic", "luminous",
                     "sculptural", "digital"},
@@ -38,6 +42,20 @@ CHOICES = {
     "accent-distribution": {"auto", "section", "categorical"},
 }
 FIELDS = set(CHOICES) | {"palette", "preserve-layout", "accent-palette", "color-overrides"}
+
+COMPOSITION_FALLBACKS = {
+    "enhanced": "Enriquecer a composição dentro das regiões existentes com profundidade controlada, iluminação coerente e espaço negativo legível.",
+    "immersive": "Integrar o sujeito ao entorno por camadas coordenadas de profundidade, perspectiva e iluminação dentro dos limites existentes, sem alterar o layout.",
+}
+SURFACE_FALLBACKS = {
+    "neutral": "Manter superfícies funcionais neutras e limpas, reservando contraste e separação para divisórias, tipografia e estados interativos.",
+    "tinted": "Derivar superfícies tonais suaves a partir dos tokens elegíveis dentro dos limites de accent-mode, preservando leitura confortável.",
+    "atmospheric": "Aplicar gradientes localizados, luz direcional suave ou textura discreta nos destaques, preservando fundos neutros sob leitura e formulários.",
+}
+PALETTE_ADAPTED_GUIDANCE = (
+    "Adaptar a direção visual à paleta efetiva selecionada, preservando hierarquia tipográfica, "
+    "superfícies legíveis e contraste acessível nos temas ativos."
+)
 
 
 class Loader(yaml.SafeLoader):
@@ -91,13 +109,28 @@ def catalog(name, accents=False):
     return data[name]
 
 
+def _validate_action_colors(raw, field):
+    per_theme = mapping(raw, field, PAIR)
+    if set(per_theme) != PAIR:
+        raise ValueError(f"{field}: expected light and dark")
+    for theme, spec in per_theme.items():
+        tfield = f"{field}.{theme}"
+        item = mapping(spec, tfield, {"fill", "text", "border", "note"})
+        color_keys = {"fill", "text"} | ({"border"} if "border" in item else set())
+        colors({k: item.get(k) for k in color_keys}, color_keys, tfield)
+        if "note" in item and (not isinstance(item["note"], str) or not item["note"].strip()):
+            raise ValueError(f"{tfield}.note: expected nonempty text")
+    return per_theme
+
+
 def identity_entry(name):
     filename = "identity-profiles.yaml"
     profiles = versioned_catalog(filename, "profiles")
     field = f"{filename}.profiles.{name}"
     entry = mapping(profiles.get(name), field, {
-        "name", "settings", "direction", "composition", "surfaces", "roles",
-        "theme_guidance", "art_colors",
+        "name", "settings", "direction", "palette_guidance", "composition",
+        "composition_modes", "surfaces", "surface_treatments", "ui",
+        "roles", "theme_guidance", "art_colors", "action_colors",
     })
     settings = mapping(entry.get("settings"), field + ".settings", IDENTITY_FIELDS)
     missing = IDENTITY_FIELDS - set(settings)
@@ -106,6 +139,24 @@ def identity_entry(name):
     for key in ("name", "direction", "composition", "surfaces"):
         if not isinstance(entry.get(key), str) or not entry[key].strip():
             raise ValueError(f"{field}.{key}: expected nonempty text")
+    if "palette_guidance" in entry:
+        if not isinstance(entry["palette_guidance"], str) or not entry["palette_guidance"].strip():
+            raise ValueError(f"{field}.palette_guidance: expected nonempty text")
+    for key, allowed in (
+        ("composition_modes", ART_CHOICES["composition-mode"] - {"preserve"}),
+        ("surface_treatments", ART_CHOICES["surface-treatment"] - {"preserve"}),
+    ):
+        if key in entry:
+            variants = mapping(entry[key], f"{field}.{key}", allowed)
+            if not variants or any(not isinstance(v, str) or not v.strip() for v in variants.values()):
+                raise ValueError(f"{field}.{key}: expected nonempty guidance")
+    if "ui" in entry:
+        ui = mapping(entry["ui"], f"{field}.ui", UI_FIELDS)
+        missing_ui = UI_FIELDS - set(ui)
+        if missing_ui:
+            raise ValueError(f"{field}.ui: missing keys {sorted(missing_ui)}")
+        if any(not isinstance(v, str) or not v.strip() for v in ui.values()):
+            raise ValueError(f"{field}.ui: expected nonempty guidance")
     for key in ("roles", "theme_guidance"):
         guidance = mapping(entry.get(key), f"{field}.{key}")
         if key == "theme_guidance" and set(guidance) != PAIR:
@@ -115,23 +166,67 @@ def identity_entry(name):
     if "art_colors" in entry:
         refs = mapping(entry["art_colors"], field + ".art_colors")
         colors(refs, set(refs), field + ".art_colors")
+    if "action_colors" in entry:
+        _validate_action_colors(entry["action_colors"], field + ".action_colors")
     return entry
 
 
 def identity_guidance(entry, settings):
-    """Retain guidance only for compatible dimensions and requested themes."""
+    """Retain compatible guidance and adapt composition, surfaces and palette notes to effective settings."""
     base = entry["settings"]
     result = {"id": settings["identity-profile"], "name": entry["name"]}
-    if settings["art-direction"] == base["art-direction"]:
+
+    base_palette_raw = base["palette"]
+    base_palette = (
+        colors(catalog(base_palette_raw), BRAND, "palette")
+        if isinstance(base_palette_raw, str)
+        else base_palette_raw
+    )
+    same_palette = settings.get("palette") == base_palette
+    same_direction = settings["art-direction"] == base["art-direction"]
+
+    if same_direction:
         result["roles"] = entry["roles"]
-        result["theme_guidance"] = {k: v for k, v in entry["theme_guidance"].items()
-                                    if settings["themes"] in ("both", k)}
+        result["theme_guidance"] = {
+            k: v for k, v in entry["theme_guidance"].items()
+            if settings["themes"] in ("both", k)
+        }
         result["direction"] = entry["direction"]
-        if "art_colors" in entry:
-            result["art_colors"] = entry["art_colors"]
-    for field, key in (("composition-mode", "composition"), ("surface-treatment", "surfaces")):
-        if settings[field] == base[field]:
-            result[key] = entry[key]
+        if "ui" in entry:
+            result["ui"] = dict(entry["ui"])
+        if same_palette:
+            if "palette_guidance" in entry:
+                result["palette_guidance"] = entry["palette_guidance"]
+            if "art_colors" in entry:
+                result["art_colors"] = entry["art_colors"]
+            if "action_colors" in entry:
+                result["action_colors"] = {
+                    k: v for k, v in entry["action_colors"].items()
+                    if settings["themes"] in ("both", k)
+                }
+        else:
+            result["palette_guidance"] = PALETTE_ADAPTED_GUIDANCE
+
+    comp_mode = settings["composition-mode"]
+    if comp_mode != "preserve":
+        comp_variants = entry.get("composition_modes", {})
+        if same_direction and comp_mode in comp_variants:
+            result["composition"] = comp_variants[comp_mode]
+        elif comp_mode == base["composition-mode"]:
+            result["composition"] = entry["composition"]
+        else:
+            result["composition"] = COMPOSITION_FALLBACKS[comp_mode]
+
+    surf_mode = settings["surface-treatment"]
+    if surf_mode != "preserve":
+        surf_variants = entry.get("surface_treatments", {})
+        if same_direction and surf_mode in surf_variants:
+            result["surfaces"] = surf_variants[surf_mode]
+        elif surf_mode == base["surface-treatment"]:
+            result["surfaces"] = entry["surfaces"]
+        else:
+            result["surfaces"] = SURFACE_FALLBACKS[surf_mode]
+
     return result
 
 

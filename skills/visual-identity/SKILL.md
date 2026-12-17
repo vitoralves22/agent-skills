@@ -2,7 +2,7 @@
 name: visual-identity
 description: Audit, preview, or implement a product's visual identity across UI, authentication, and brand assets. Use for palettes, accents, design tokens, theme consistency, identity profiles, contextual art direction, institutional artwork, mascots and decorative motion.
 metadata:
-  version: "0.6.0"
+  version: "0.7.0"
 ---
 
 # Visual identity
@@ -39,19 +39,19 @@ Optionally run [the resolver](scripts/resolve.py) with Python 3.9+ and PyYAML, e
 
 ## Select relevant guidance
 
-- **Direction** — For active art, composition, surface or identity choices, use [art direction](references/art-direction.md). Look up [identity profiles](assets/identity-profiles.yaml) only for the selected profile. Explicit fields govern conflicting guidance.
-- **Color** — Trace [tokens and consumers](references/design-tokens.md). For accents, overrides or project settings, use [accent colors](references/accent-colors.md). Keep unassigned roles unchanged. Trace every active slot to rendered evidence or explain the gap. Protect brand hierarchy and status aliases. Avoid global replacement.
+- **Direction** — For active art, composition, surface or identity choices, use [art direction](references/art-direction.md). Look up [identity profiles](assets/identity-profiles.yaml) only for the selected profile, including its `ui` guidance and any theme-scoped `action_colors` (separate from `art_colors`). Explicit fields govern conflicting guidance.
+- **Color** — Trace [tokens and consumers](references/design-tokens.md). For accents, overrides or project settings, use [accent colors](references/accent-colors.md). Keep unassigned roles unchanged. Trace every active slot to rendered evidence or explain the gap; when `accent-1` repeats the brand primary, do not count that pair as a second visually distinct color. Protect brand hierarchy and status aliases. Avoid global replacement.
 - **Graphics** — For artwork changes or detailed asset review, read [brand assets](references/brand-assets.md) and only the selected [asset profile](assets/asset-profiles.yaml) if needed. Style `preserve` locks brand geometry. Color `preserve` retains prior token and override behavior.
-- **Motion** — For motion or animated asset changes and reviews, use [motion design](references/motion-design.md) and the selected [motion profile](assets/motion-profiles.yaml) if needed. `static` overrides intensity. Protect essential loading, feedback and comprehension transitions. Changed animated or articulated assets require [integrity checks](scripts/validate_asset.py) and [temporal validation](references/validation.md#temporal-validation).
+- **Motion** — For motion or animated asset changes and reviews, use [motion design](references/motion-design.md) and the selected [motion profile](assets/motion-profiles.yaml) if needed. `static` overrides intensity. Protect essential loading, feedback and comprehension transitions. Changed animated or articulated assets require [integrity checks](scripts/validate_asset.py) (where a compatible raster rig exists; for SVG, CSS or Canvas without one, use real renderer evidence and disclose limitations without fabricating a rig) and [temporal validation](references/validation.md#temporal-validation).
 
-Load catalogs only for lookup. Reuse resolved guidance. Skip art, graphics and motion references for color-only work and retain geometry and playback. Isolate shared consumers by scope and theme or report the dependency and stop that edit. Preserve approved layout and spacing. Even with `preserve-layout: false`, only explicitly approved layout edits are allowed.
+Load catalogs only for lookup. Reuse resolved guidance. Skip art, graphics and motion references for color-only work and retain geometry, typography, surfaces and playback. Isolate shared consumers by scope and theme or report the dependency and stop that edit. With a complete identity profile and `preserve-layout: true`, compatible surface finishes, typographic variations and internal visual refinements may be applied inside approved bounds while preserving outer structure, dimensions, navigation, order, touch targets, content and flows; simple palette-only calls remain color-only. Even with `preserve-layout: false`, only explicitly approved structural layout edits are allowed.
 
 ## Workflow
 
 Keep execution idempotent. Compare the observed state with the resolved target per consumer and theme. Retain matching work and approved files. If already satisfied, report the evidence without edits, regeneration or configuration rewrites. Avoid unrelated refactors.
 
 1. **Audit** — Inspect relevant tokens, composition, surfaces, assets, motion, dependencies and accessibility in scope. Treat inputs as candidates. Report findings, source locations and prioritized opportunities. Stop without writing files or changing application state.
-2. **Preview** — Provide a reversible [comparison](references/validation.md#preview), navigable where feasible, with evaluable playback for motion changes. Leave application files and preferences untouched. Request approval of the specific proposal and stop.
+2. **Preview** — Provide a reversible [comparison](references/validation.md#preview), navigable where feasible, with evaluable playback for motion changes. When an explicit request asks for multiple previews, treat all variants as one single comparison isolated from the same baseline state and ask for evaluation only once at the end. Leave application files and preferences untouched. Request approval of the specific proposal and stop.
 3. **Apply** — Require an explicit apply request. Honor direct, fully specified color changes without a prior preview. Reuse approved artwork and motion. Obtain approval before implementing new representations, changed behavior or material deviations. Never silently switch modes. Apply the smallest local diff, [persist when appropriate](references/accent-colors.md#resolve-settings-and-reuse-decisions) and [verify the running application](references/validation.md#after-implementation).
 
 Use [accessibility checks](references/accessibility.md) and the [validation report](references/validation.md#validation-report) in every mode. For failing colors derive the closest accessible role token, retain passing uses and disclose adjustments. Keep implementation open for critical defects, introduced regressions or pending required checks.

@@ -4,9 +4,12 @@ Each block is a complete YAML request. These examples assume no saved profile ch
 
 ## Simple
 
+Omitting `accent-mode` leaves it at `preserve`, which retains existing secondary colors (supplying `accent-palette` alone does not recolor secondary surfaces; set `accent-mode: subtle` or `expressive` to apply complementary accents).
+
 ```yaml
 palette: petroleum-blue
 accent-palette: editorial
+accent-mode: preserve
 scope: all
 mode: preview
 ```
@@ -128,6 +131,7 @@ preserve-layout: true
 
 ```yaml
 palette: petroleum-blue
+scope: all
 mode: preview
 ```
 
@@ -149,6 +153,7 @@ preserve-layout: true
 palette: mineral-violet
 accent-palette: aurora
 accent-mode: expressive
+scope: all
 mode: preview
 themes: both
 ```

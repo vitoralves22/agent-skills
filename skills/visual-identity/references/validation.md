@@ -1,18 +1,55 @@
-# Preview and implementation checks
+# Visual validation
 
-## Optional preview
+Use only the sections relevant to the affected surfaces. Collect baseline evidence before proposing or applying changes. In audit, inspect read-only and keep findings in the response.
 
-Use the project's accepted review surface. Where permitted, apply temporary in-memory overrides to the running UI and restore them after capturing the comparison. Keep application files, persisted preferences, credentials, and real user data untouched until the owner requests `mode: apply`. If rendering is unavailable, provide a proposed token map and identify the missing evidence.
+## Browser automation
 
-Compare the same content, viewport, and state before and after. Show representative screens or brand assets in context for light and dark themes. Include mobile and desktop layouts where applicable. For a theme outside the requested change, show its baseline and check for leaks. Flag absent themes instead of inventing support.
+Default to headless execution for inspection, screenshots, sequences and recordings. Never open a window, use headed mode or start a graphical debugger without explicit authorization. Reuse a suitable browser instance when safe, isolating review state. Close only resources started by this automation. Leave existing services and sessions running. If a required capability is unavailable headlessly, document the gap and leave the check pending.
 
-Include a primary action, focus state, and relevant feedback states for interactive surfaces. For standalone assets, compare placement, silhouette, and legibility on intended backgrounds. Inspect the captures for clipping, reflow, new scrollbars, and changes in visual hierarchy.
+## Preview
 
-Present the visual evidence alongside the resolved palette values, role mapping, scope, theme selection, layout constraint, contrast findings, and limitations. For complementary colors, include the chosen subset, target-to-color pairs, derived variants, and any deliberately retained colors. Show categories alongside status indicators and check unaffected siblings for color changes. Stop after presenting the preview so the owner can review or request `mode: apply`.
+Use the project's accepted review surface. Provide a reversible, navigable comparison whenever feasible, using isolated review artifacts or permitted in-memory overrides. Share the actual preview URL for manual opening when available. State any lifetime or access limitations. Restore overrides after review. Leave application files, persisted preferences, credentials and real user data untouched.
+
+For complete profiles, show the resolved palette and art direction in context. Compare the proposed asset family, focal hierarchy, composition and surface treatments across representative institutional and functional regions that exist in scope. Provide desktop and mobile evidence by theme, evaluable animation where applicable, and explicit gaps. A palette table alone cannot demonstrate the direction.
+
+Show the proposed [accent associations and coverage](accent-colors.md#trace-accent-coverage) when relevant, including unused colors, and evidence of affected surfaces. Identify the exact variants, timeline and behavior under review. For changed motion provide an evaluable dynamic preview or recording alongside the static comparison. Approval of stills covers appearance alone. If rendering is unavailable, provide the mappings or asset brief, specify missing evidence and keep dynamic approval pending. Request approval for the reviewable proposal and stop.
+
+## Surface and layout checks
+
+Compare the same content, viewport and state before and after. Cover mobile and desktop where applicable, in each requested theme. Use an untargeted theme as an unchanged control. Flag absent themes. Include a primary action, focus and feedback states for interactive surfaces. Check hierarchy, clipping, reflow and new scrollbars.
+
+Compare bounds, padding, alignment, icon-to-value and edge distances, overlaps, wrapping, hit areas, breakpoints and navigation across related components. Check approved refinements at narrow widths and with representative long content. With `preserve-layout: true`, retain structural spacing, dimensions and type metrics. Fix regressions caused by the transformation within the authorized change, restoring the baseline. Report pre-existing issues separately and seek specific authorization before changing layout. A new visual treatment grants no redesign permission.
+
+## Artwork and playback
+
+For affected assets compare placement, silhouette, dimensions, aspect ratio, crop, transparency and legibility at actual sizes. Verify format, responsive source selection, loading priority, cache reuse and transfer cost. Check that small or static views avoid unnecessary heavy assets.
+
+Compare mobile and desktop frame delivery, rendering cost, memory and loading against the baseline and project budgets. Evaluate lighter alternatives before adding 3D renderers, animation libraries or large videos. Record actual devices or emulation and any measurement gaps. Avoid universal byte or duration limits.
+
+## Temporal validation
+
+Required whenever motion or an animated asset changes, in preview and again after implementation. Use the [intended playback behavior](motion-design.md#playback-and-completion) as the expected result.
+
+1. Observe normal playback in the actual renderer for requested themes and device contexts. Capture a time-stamped sequence or short recording where possible. For continuous motion watch **at least three complete cycles**, including the transition into the next cycle. Count completed cycles per condition and note any stall time. For a one-shot, observe the final state after completion. Exercise triggers and retriggers where applicable.
+2. Inspect initial, final and intermediate poses, maximum amplitudes, resumption and frames immediately before, at and after cycle boundaries. Increase sampling density around rapid changes, occlusions, joint reversals and previously defective intervals to expose transient failures. Use time controls or frame stepping when available to supplement normal-speed observation. Check [articulated connections](brand-assets.md#articulated-asset-integrity), phase synchronization, continuity, clipping, deformation, fluency and layout stability, including on later cycles.
+3. Test intentional pauses and releases, offscreen suspension and return, user controls and [reduced motion](accessibility.md#artwork-and-motion) where applicable. Verify the static fallback and functional feedback. Record why playback stopped in each condition.
+4. Run [the asset integrity validator](../scripts/validate_asset.py) with `--zoom-dir` (using the rig manifest JSON or quick `--base`/`--moving`/`--decorative` flags) to check base residuals, disconnected structural components, mask leakage/completeness, dynamic clipping, kinematic and raster joint contact across ≥ 3 cycles, and cycle wrap continuity. Inspect the generated exposed base, extreme composites and magnified (`6x`+) crops around every joint, seam, cutout and defect alongside time-indexed rendered frames or recordings. Repair any detected defect and re-run validation until all defects clear.
+5. Distinguish automated checks, magnified crop and live visual inspection by the agent, human approval and unavailable or pending validation. A failing automated integrity check blocks approval until repaired and re-verified; a passing automated check, build, unit test, isolated screenshot or sampled clock supports—but cannot replace—rendered playback inspection. If observation is incomplete, report exactly what was observed and why the remaining checks are pending. Never mark animation complete with critical defects or required validation outstanding.
 
 ## After implementation
 
-1. Review the diff against the resolved mapping. Check protected status colors and consumers outside the target scope, including any other theme sharing the same source.
-2. Run applicable project checks, targeted tests, and the production build. Exercise affected flows and shared components with keyboard and touch. Recheck loading and failure states.
-3. Verify representative views in the running local environment for both themes and viewports against the baseline (and any prior preview, if one was run). For preserved layouts, compare element bounds, wrapping, breakpoints, and navigation. Investigate unexpected differences before declaring success.
-4. Report changed files, derived contrast adjustments, evidence per theme, commands and outcomes, and remaining gaps. Distinguish passed, failed, unavailable, and untested checks. Keep local implementation separate from commit, push, or release authorization.
+1. Review the diff against approved decisions and the baseline. Verify exact asset identities, approved motion, protected statuses and shared consumers outside scope. If fixing a defect would materially change the approved proposal, present that decision for fresh approval before proceeding.
+2. Run applicable project checks, targeted tests and the production build. Exercise affected flows and shared components with keyboard and touch. Recheck loading and failure states.
+3. Repeat relevant surface, coverage, accessibility, asset and temporal checks on the running implementation. Compare with the baseline and any approved preview. Investigate unexpected differences.
+4. Reconcile the resulting state with the same request without writing. Check for remaining differences, unnecessary regeneration or rewritten settings. Leave implementation pending for known critical defects, introduced regressions or incomplete mandatory checks.
+
+## Validation report
+
+For a simple change, report just the relevant choices, evidence and gaps. Use the following sections for broader work. Omit inapplicable details. Mark each relevant check **passed**, **failed**, **not run** or **unavailable**. Identify gaps, pending decisions and the evidence source. Separate light and dark results and distinguish baseline, proposed and applied states. Never infer a pass from missing evidence.
+
+| Section | Include |
+| --- | --- |
+| Effective configuration | Active identity profile, direction, composition and surfaces where applicable, brand and accent palettes, accent mode and distribution, asset style and color mode, motion profile and intensity, scope, themes, mode, layout constraint and relevant sources or overrides. |
+| Accent coverage | One row per active slot with original and resolved pairs, role, consumer, rendered evidence by theme, derived values and contrast. Explain unused slots and flag unverified consumers. |
+| Graphic and motion integrity | Affected variants and joints checked, playback type, cycles observed or final state, continuity, pause/resume, reduced motion, layout, accessibility, performance, defects and pending checks. |
+| Operational result | Changed files, tests and outcomes, evidence locations or preview URL, limitations and decisions awaiting approval. Separate automation, agent inspection and user review. |

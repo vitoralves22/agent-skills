@@ -1,0 +1,107 @@
+schema_version: 1
+
+profiles:
+  preserve:
+    name: Preserve
+    description: Manter a representação aprovada para cada uso.
+    characteristics: Conservar contorno, proporções, traços, materiais e composição.
+    detail: Igual ao original de cada variante.
+    constraints: Não redesenhar nem substituir a geometria da marca.
+    sizes: Reutilizar as variantes adequadas já aprovadas. Sinalizar lacunas de legibilidade.
+    accessibility: Verificar se a marca continua reconhecível nos fundos previstos.
+    performance: Reutilizar arquivos, dimensões e cache existentes quando adequados.
+    color_modes:
+      preserve: Manter o mapeamento de cores, inclusive tokens e exceções já autorizados.
+      natural: Proteger as cores originais da arte ao trocar a paleta da interface.
+      adaptive: Mapear apenas regiões editáveis identificadas para tokens da marca.
+      hybrid: Usar cores da marca nos detalhes autorizados e conservar as superfícies naturais.
+
+  minimalist:
+    name: Minimalist
+    description: Comunicar a identidade com poucos elementos bem definidos.
+    characteristics: Silhueta clara, massas de cor e espaços negativos distintos.
+    detail: Baixo, preservando traços de reconhecimento.
+    constraints: Evitar ornamentos e simplificações que confundam símbolos diferentes.
+    sizes: Testar espaços internos em ícones pequenos. Manter bordas precisas em ampliações.
+    accessibility: Diferenciar formas mesmo em uma única cor e com baixo nível de detalhe.
+    performance: Preferir contornos simples sem filtros dispendiosos.
+    color_modes:
+      preserve: Reutilizar os papéis de cor atuais nas formas correspondentes.
+      natural: Manter os tons originais dominantes.
+      adaptive: Associar massas e recortes a pares de marca com contraste.
+      hybrid: Conservar o preenchimento característico e adaptar um detalhe secundário.
+
+  illustrative:
+    name: Illustrative
+    description: Construir uma ilustração autoral com leitura imediata.
+    characteristics: Traço consistente, gestos claros e texturas localizadas.
+    detail: Médio, com detalhe concentrado no ponto focal.
+    constraints: Manter anatomia coerente e evitar detalhes concorrentes com o conteúdo.
+    sizes: Usar a cena completa em destaque e reduzir texturas em variantes compactas.
+    accessibility: Separar planos importantes por contorno ou luminosidade.
+    performance: Adequar a complexidade dos traços e a resolução das texturas ao uso.
+    color_modes:
+      preserve: Conservar relações cromáticas e vínculos com os tokens existentes.
+      natural: Respeitar os pigmentos e as cores próprias do personagem.
+      adaptive: Distribuir tokens entre planos e acessórios editáveis, preservando o traço.
+      hybrid: Manter texturas e tons naturais, reservando a marca para adereços ou cenário.
+
+  realistic:
+    name: Realistic
+    description: Representar o sujeito com proporções e propriedades físicas plausíveis.
+    characteristics: Anatomia, iluminação, volume, texturas e sombras coerentes.
+    detail: Alto nas áreas focais, proporcional à distância de observação.
+    constraints: Não distorcer anatomia, reflexos ou materiais para acomodar cores da marca.
+    sizes: Preferir áreas amplas. Usar uma variante reconhecível mais simples para ícones.
+    accessibility: Controlar o ruído visual e manter o sujeito distinto do fundo e do texto.
+    performance: Servir somente a resolução necessária e evitar texturas grandes em miniaturas.
+    color_modes:
+      preserve: Respeitar a direção de cor e os canais editáveis existentes.
+      natural: Conservar pigmentação, materiais e luz do referente.
+      adaptive: Aplicar a paleta nas superfícies autorizadas, preservando volume e sombras.
+      hybrid: Manter cores naturais e texturas, integrando a marca em acessórios ou reflexos sutis.
+
+  luminous:
+    name: Luminous
+    description: Destacar a forma por iridescência e luz controlada.
+    characteristics: Brilhos localizados, bordas iluminadas e transições suaves.
+    detail: Médio a alto, com um núcleo legível sem efeitos.
+    constraints: Evitar saturação excessiva e não inferir movimento a partir do brilho.
+    sizes: Reservar halos complexos para destaques e manter o núcleo nítido em miniaturas.
+    accessibility: Garantir leitura sem halo e evitar ofuscamento em ambos os temas.
+    performance: Limitar sobreposições e áreas de desfoque. Reutilizar luz pré-calculada se útil.
+    color_modes:
+      preserve: Derivar luz das cores já atribuídas à arte.
+      natural: Manter o tom do material e sua resposta à iluminação original.
+      adaptive: Usar tokens selecionados para bordas e luz, com luminância controlada por tema.
+      hybrid: Preservar o material central e usar a marca em reflexos ou contornos.
+
+  sculptural:
+    name: Sculptural
+    description: Expressar peso, relevo e presença material.
+    characteristics: Volumes sólidos, oclusão, superfícies táteis e sombra de contato.
+    detail: Médio a alto, priorizando planos e volumes principais.
+    constraints: Preservar a silhueta e a coerência entre luz, escala e material.
+    sizes: Mostrar relevo em áreas amplas e reduzir facetas e sombras em ícones.
+    accessibility: Evitar depender de sombras sutis para distinguir informação importante.
+    performance: Considerar uma vista pré-renderizada quando a interação espacial for dispensável.
+    color_modes:
+      preserve: Manter papéis cromáticos existentes nos volumes equivalentes.
+      natural: Conservar tons e acabamentos físicos das superfícies.
+      adaptive: Atribuir a paleta aos materiais editáveis, respeitando reflexos e oclusão.
+      hybrid: Manter a base natural e aplicar a marca em incrustações ou acabamentos.
+
+  digital:
+    name: Digital
+    description: Sugerir uma construção computacional sem perder a forma institucional.
+    characteristics: Malhas, facetas, pontos ou superfícies holográficas organizadas.
+    detail: Variável, com densidade subordinada à silhueta.
+    constraints: Evitar padrões de interferência, ruído e fragmentação da identidade.
+    sizes: Reduzir a densidade em escalas menores e preferir contorno sólido em ícones.
+    accessibility: Manter limites perceptíveis sem depender de pontos finos ou transparência.
+    performance: Controlar densidade e sobreposição. Usar composição estática quando adequada.
+    color_modes:
+      preserve: Reutilizar a hierarquia de cores atual na geometria.
+      natural: Reter as cores do referente nas facetas principais.
+      adaptive: Mapear grupos de faces e linhas para tokens legíveis em cada tema.
+      hybrid: Preservar a superfície original e destacar uma malha seletiva com a marca.

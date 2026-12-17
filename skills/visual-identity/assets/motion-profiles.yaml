@@ -1,0 +1,67 @@
+schema_version: 1
+
+profiles:
+  preserve:
+    name: Preserve
+    description: Conservar a linguagem de movimento atual.
+    characteristics: Manter elementos animados, trajetórias e pausas existentes. Não iniciar novos ciclos.
+    intensities:
+      preserve: Conservar amplitude, ritmo e efeitos.
+      subtle: Reduzir amplitude e densidade dos efeitos decorativos existentes.
+      moderate: Equilibrar a presença dos efeitos existentes com a leitura.
+      expressive: Dar mais presença aos gestos existentes sem perder estabilidade, legibilidade ou continuidade.
+    strategies: Reutilizar controles e parâmetros da animação atual. Manter elementos imóveis sem movimento.
+    accessibility: Preservar controles e redução de movimento. Sinalizar falhas preexistentes.
+    performance: Evitar duplicar ciclos, agendamentos ou recursos ao ajustar intensidade.
+
+  static:
+    name: Static
+    description: Apresentar uma composição estável sem movimento decorativo contínuo.
+    characteristics: Mostrar uma pose significativa e preservar os indicadores funcionais.
+    intensities:
+      preserve: Sem ciclo decorativo. Manter a pose de repouso.
+      subtle: Sem ciclo decorativo. A intensidade fica inativa.
+      moderate: Sem ciclo decorativo. A intensidade fica inativa.
+      expressive: Sem ciclo decorativo. A intensidade fica inativa.
+    strategies: Usar pose de repouso, quadro representativo ou composição fixa.
+    accessibility: Manter significado e feedback funcional sem depender de reprodução.
+    performance: Evitar baixar mídia animada ou manter ciclos de renderização para a pose fixa.
+
+  natural:
+    name: Natural
+    description: Sugerir vida com gestos orgânicos e articulações plausíveis.
+    characteristics: Aceleração gradual, variações pequenas, movimento secundário e pausas.
+    intensities:
+      preserve: Manter a amplitude e a frequência percebidas na referência existente.
+      subtle: Usar pequenos gestos espaçados, como respiração ou leve ajuste de postura.
+      moderate: Coordenar articulações principais e secundárias com pausas perceptíveis.
+      expressive: Ampliar o gesto e o acompanhamento mantendo as articulações conectadas nos limites anatômicos.
+    strategies: Combinar partes articuladas em camadas, poses interpoladas ou sequências de quadros.
+    accessibility: Usar pose estável com movimento reduzido e evitar oscilação junto à leitura.
+    performance: Reutilizar partes estáveis e atualizar apenas articulações em movimento.
+
+  cinematic:
+    name: Cinematic
+    description: Conduzir o olhar com composição, profundidade e ritmo contemplativo.
+    characteristics: Perspectiva consistente, transições graduais, luz direcional e planos coordenados.
+    intensities:
+      preserve: Manter o alcance aparente e o ritmo da composição existente.
+      subtle: Variar suavemente foco ou iluminação com deslocamento mínimo.
+      moderate: Separar planos com deslocamento controlado e mudança gradual de luz.
+      expressive: Acentuar profundidade e foco mantendo planos sincronizados, articulações contínuas e navegação legível.
+    strategies: Explorar planos sobrepostos, vistas pré-renderizadas ou recursos espaciais já disponíveis.
+    accessibility: Evitar deslocamento de câmera compulsório. Remover paralaxe com movimento reduzido.
+    performance: Limitar camadas simultâneas e custo de decodificação ou composição em dispositivos móveis.
+
+  luminous:
+    name: Luminous
+    description: Acompanhar a forma com luz em movimento e efeitos localizados.
+    characteristics: Rastros breves, reflexos graduais ou partículas esparsas com dissipação suave.
+    intensities:
+      preserve: Manter a densidade e a amplitude percebidas dos efeitos atuais.
+      subtle: Usar um reflexo discreto e intervalos de repouso.
+      moderate: Coordenar reflexos e poucos rastros sem cobrir a silhueta.
+      expressive: Enriquecer os trajetos com luz localizada, fluidez estável e contraste de leitura preservado.
+    strategies: Considerar realces em camadas, sequências pré-calculadas ou partículas limitadas.
+    accessibility: Evitar flashes e pulsos agressivos. Manter contraste no pico de brilho e uma pose sem efeitos móveis.
+    performance: Conter áreas de brilho e limitar partículas simultâneas. Descartar efeitos invisíveis.

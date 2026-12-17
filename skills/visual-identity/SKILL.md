@@ -1,45 +1,59 @@
 ---
 name: visual-identity
-description: Audit, prototype, or implement a product's visual identity through brand palettes, complementary colors, and design tokens across UI, authentication, and brand assets. Use for palette changes, theme consistency reviews, and visual rebranding.
+description: Audit, preview, or implement a product's visual identity across UI, authentication, and brand assets. Use for palettes, accents, design tokens, theme consistency, identity profiles, contextual art direction, institutional artwork, mascots and decorative motion.
 metadata:
-  version: "0.3.0"
+  version: "0.6.0"
 ---
 
 # Visual identity
 
-Read applicable project instructions and inspect the current worktree. Use the project's design system, approved assets, and review environment. Keep unrelated work intact.
+Read applicable project instructions and inspect the worktree. Use the project's design system, approved assets, and review environment. Preserve pre-existing changes, business rules, functionality and accessibility.
 
 ## Input contract
 
-Accept these fields in YAML or infer explicit choices from the request. Check for an existing project identity configuration in the project's documented design location or at `docs/design/visual-identity.yaml` when applicable. State the resolved settings and their sources before acting.
+Accept YAML or explicit choices in the request. Look for project defaults in the documented design location or `docs/design/visual-identity.yaml`. Report effective settings and sources before acting.
 
-| Field | Accepted values | If omitted |
+| Field | Accepted values | Default |
 | --- | --- | --- |
-| `palette` | A key in [the preset catalog](assets/palettes.yaml) or a mapping of `primary`, `primary_dark`, `primary_soft`, `primary_deep` to quoted `#RRGGBB` values | Keep the current brand unless changing it. Obtain the intended palette for a brand change. |
-| `scope` | `frontend` (product UI), `auth` (authentication screens), `branding` (brand assets), `all` (their union) | Audit all. For preview or apply, confirm scope if unclear. |
+| `identity-profile` | `preserve`, `editorial-elegance`, `transformation-glow`, `botanical-realism`, `minimal-realism` | `preserve` |
+| `art-direction` | `preserve`, `editorial`, `botanical`, `luminous`, `minimal`, `digital`, `sculptural` | `preserve` |
+| `composition-mode` | `preserve`, `enhanced`, `immersive` | `preserve` |
+| `surface-treatment` | `preserve`, `neutral`, `tinted`, `atmospheric` | `preserve` |
+| `palette` | [Preset](assets/palettes.yaml) or [custom mapping](references/design-tokens.md#palette-input) of `primary`, `primary_dark`, `primary_soft`, `primary_deep` to quoted `#RRGGBB` | Keep current brand. Obtain the palette for a brand color change. |
+| `scope` | `frontend` (product UI), `auth` (authentication screens), `branding` (brand assets), `all` (union) | Audit all. For preview or apply, confirm if unclear. |
 | `mode` | `audit`, `preview`, `apply` | `audit` |
-| `preserve-layout` | Boolean `true` or `false` | `true` |
+| `preserve-layout` | Boolean | `true` |
 | `themes` | `light`, `dark`, `both` | `both` |
-| `accent-mode` | `preserve`, `monochrome`, `subtle`, `expressive` | `preserve` existing secondary colors |
+| `accent-mode` | `preserve`, `monochrome`, `subtle`, `expressive` | `preserve` |
+| `accent-distribution` | `auto` (contextual), `section`, `categorical` | `auto` |
 | `accent-palette` | Independent preset or custom theme pairs | No added palette |
 | `color-overrides` | Project targets mapped to accent references or theme colors | No overrides |
+| `asset-style` | `preserve`, `minimalist`, `illustrative`, `realistic`, `luminous`, `sculptural`, `digital` | `preserve` |
+| `asset-color-mode` | `preserve`, `natural`, `adaptive`, `hybrid` | `preserve` |
+| `motion-profile` | `preserve`, `static`, `natural`, `cinematic`, `luminous` | `preserve` |
+| `motion-intensity` | `preserve`, `subtle`, `moderate`, `expressive` | `preserve` |
 
-Read [accent colors](references/accent-colors.md) only for complementary colors, overrides, or project configuration. Resolve defaults → selected presets → project settings → explicit inputs → target overrides. Keep unassigned roles unchanged. A stored configuration supplies defaults only and never triggers `apply` mode on its own.
+Use [simple fields, a complete profile or a profile with overrides](references/examples.md). Resolve defaults → saved profile and project refinements → newly selected profile → explicit fields → target overrides. Profiles never set scope, mode, themes or layout. Project schema 1 excludes mode. Profiles and stored settings grant no approval. Keep invalid or conflicting work read-only. Never substitute silently or expand scope.
 
-Load catalogs only for preset selection or lookup. For a custom brand palette, see [the input example](references/design-tokens.md#palette-input). For invalid or conflicting inputs, identify the issue and keep work read-only until resolved. Never silently substitute a preset or broaden scope.
+Optionally run [the resolver](scripts/resolve.py) with Python 3.9+ and PyYAML, e.g. `python3 scripts/resolve.py request.yaml --project path/to/identity.yaml --sources --profiles`. Omit missing project files and use stdin for an omitted request. Without the helper, follow the same [precedence rules](references/accent-colors.md#resolve-settings-and-reuse-decisions).
+
+## Select relevant guidance
+
+- **Direction** — For active art, composition, surface or identity choices, use [art direction](references/art-direction.md). Look up [identity profiles](assets/identity-profiles.yaml) only for the selected profile. Explicit fields govern conflicting guidance.
+- **Color** — Trace [tokens and consumers](references/design-tokens.md). For accents, overrides or project settings, use [accent colors](references/accent-colors.md). Keep unassigned roles unchanged. Trace every active slot to rendered evidence or explain the gap. Protect brand hierarchy and status aliases. Avoid global replacement.
+- **Graphics** — For artwork changes or detailed asset review, read [brand assets](references/brand-assets.md) and only the selected [asset profile](assets/asset-profiles.yaml) if needed. Style `preserve` locks brand geometry. Color `preserve` retains prior token and override behavior.
+- **Motion** — For motion or animated asset changes and reviews, use [motion design](references/motion-design.md) and the selected [motion profile](assets/motion-profiles.yaml) if needed. `static` overrides intensity. Protect essential loading, feedback and comprehension transitions. Changed animated or articulated assets require [integrity checks](scripts/validate_asset.py) and [temporal validation](references/validation.md#temporal-validation).
+
+Load catalogs only for lookup. Reuse resolved guidance. Skip art, graphics and motion references for color-only work and retain geometry and playback. Isolate shared consumers by scope and theme or report the dependency and stop that edit. Preserve approved layout and spacing. Even with `preserve-layout: false`, only explicitly approved layout edits are allowed.
 
 ## Workflow
 
-Trace affected colors and consumers with [design tokens](references/design-tokens.md) when mapping roles. Keep the brand dominant. Protect success, error, warning, and information colors, including shared aliases. Preserve business rules, functionality, accessibility, and out-of-scope assets (including logos, icons, and illustrations). Avoid global color replacement. Preserve geometry, type metrics, spacing, and navigation when `preserve-layout` is true. When false, limit layout edits to those explicitly requested and approved.
+Keep execution idempotent. Compare the observed state with the resolved target per consumer and theme. Retain matching work and approved files. If already satisfied, report the evidence without edits, regeneration or configuration rewrites. Avoid unrelated refactors.
 
-1. **Audit** — Inspect without writing files or changing application state. Report current tokens, affected surfaces, accessibility findings, and prioritized recommendations with source locations. Treat any supplied palette as a candidate only. Stop here in audit mode.
-2. **Preview** — Optional stage when the owner wants to inspect changes before editing project files. Use a reversible, non-persistent prototype without editing application files. Present the current and proposed appearance using [visual validation](references/validation.md) and wait for the owner to request `apply`.
-3. **Apply** — Implement directly in the local working tree when the owner requests `mode: apply`; a prior `preview` is optional and never required. Never silently downgrade `mode: apply` to `preview`. Stop before editing only when inputs are invalid, conflicting, or missing required scope/palette decisions. If a supplied color fails contrast in a specific role, derive the closest accessible token for that role, keep the supplied values where they pass, and disclose every adjustment in the report. Make the smallest scoped changes, inspect the diff, and verify the live application using [implementation checks](references/validation.md) so the owner can test directly in the local environment and adjust or revert via version control.
+1. **Audit** — Inspect relevant tokens, composition, surfaces, assets, motion, dependencies and accessibility in scope. Treat inputs as candidates. Report findings, source locations and prioritized opportunities. Stop without writing files or changing application state.
+2. **Preview** — Provide a reversible [comparison](references/validation.md#preview), navigable where feasible, with evaluable playback for motion changes. Leave application files and preferences untouched. Request approval of the specific proposal and stop.
+3. **Apply** — Require an explicit apply request. Honor direct, fully specified color changes without a prior preview. Reuse approved artwork and motion. Obtain approval before implementing new representations, changed behavior or material deviations. Never silently switch modes. Apply the smallest local diff, [persist when appropriate](references/accent-colors.md#resolve-settings-and-reuse-decisions) and [verify the running application](references/validation.md#after-implementation).
 
-For every mode, evaluate relevant pairs and states with [accessibility checks](references/accessibility.md). Present light and dark results separately. For a single target theme, show the other as an unchanged control. Label unsupported or unverified views. Report evidence, limitations, and any pending decision.
+Use [accessibility checks](references/accessibility.md) and the [validation report](references/validation.md#validation-report) in every mode. For failing colors derive the closest accessible role token, retain passing uses and disclose adjustments. Keep implementation open for critical defects, introduced regressions or pending required checks.
 
-## Operational restrictions
-
-- Local implementation (`mode: apply`) does not authorize committing, pushing, deploying, or publishing.
-- Obtain explicit authorization before committing, pushing, deploying, or modifying any remote environment.
-- Preserve all pre-existing changes in the worktree.
+Run [browser automation](references/validation.md#browser-automation) headless unless explicitly authorized otherwise. Never interrupt existing services. Commit, push, deployment, publication and remote changes each require separate explicit authorization.

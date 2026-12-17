@@ -1,4 +1,4 @@
-"""Resolve visual-identity YAML inputs to candidate colors without editing a project."""
+"""Resolve visual-identity YAML settings and optional profile guidance without writing files."""
 import argparse
 import json
 import re
@@ -10,11 +10,32 @@ import yaml
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 BRAND = {"primary", "primary_dark", "primary_soft", "primary_deep"}
 PAIR = {"light", "dark"}
+PROFILE_CHOICES = {
+    "asset-style": {"preserve", "minimalist", "illustrative", "realistic", "luminous",
+                    "sculptural", "digital"},
+    "asset-color-mode": {"preserve", "natural", "adaptive", "hybrid"},
+    "motion-profile": {"preserve", "static", "natural", "cinematic", "luminous"},
+    "motion-intensity": {"preserve", "subtle", "moderate", "expressive"},
+}
+ART_CHOICES = {
+    "art-direction": {"preserve", "editorial", "botanical", "luminous", "minimal",
+                      "digital", "sculptural"},
+    "composition-mode": {"preserve", "enhanced", "immersive"},
+    "surface-treatment": {"preserve", "neutral", "tinted", "atmospheric"},
+}
+IDENTITIES = {"editorial-elegance", "transformation-glow", "botanical-realism", "minimal-realism"}
+IDENTITY_FIELDS = set(PROFILE_CHOICES) | set(ART_CHOICES) | {
+    "palette", "accent-palette", "accent-mode", "accent-distribution",
+}
 CHOICES = {
+    **PROFILE_CHOICES,
+    **ART_CHOICES,
+    "identity-profile": IDENTITIES | {"preserve"},
     "mode": {"audit", "preview", "apply"},
     "scope": {"all", "frontend", "auth", "branding"},
     "themes": {"light", "dark", "both"},
     "accent-mode": {"preserve", "monochrome", "subtle", "expressive"},
+    "accent-distribution": {"auto", "section", "categorical"},
 }
 FIELDS = set(CHOICES) | {"palette", "preserve-layout", "accent-palette", "color-overrides"}
 
@@ -35,8 +56,10 @@ def load(text):
 
 
 def mapping(value, field, allowed=None):
-    if not isinstance(value, dict) or (allowed is not None and set(value) - allowed):
-        raise ValueError(f"{field}: expected a mapping with supported keys")
+    if not isinstance(value, dict):
+        raise ValueError(f"{field}: expected a mapping")
+    if allowed is not None and set(value) - allowed:
+        raise ValueError(f"{field}: unsupported keys {sorted(set(value) - allowed)}")
     return value
 
 
@@ -49,18 +72,97 @@ def colors(values, keys, field):
     return values
 
 
+def versioned_catalog(filename, section):
+    path = ASSETS / filename
+    data = mapping(load(path.read_text(encoding="utf-8")), path.name)
+    if type(data.get("schema_version")) is not int or data["schema_version"] != 1:
+        raise ValueError(f"{path.name}: unsupported schema_version")
+    return mapping(data.get(section), f"{filename}.{section}")
+
+
 def catalog(name, accents=False):
     path = ASSETS / ("accent-palettes.yaml" if accents else "palettes.yaml")
-    data = mapping(load(path.read_text(encoding="utf-8")), path.name)
-    if accents:
-        if type(data.get("schema_version")) is not int or data["schema_version"] != 1:
-            raise ValueError(f"{path.name}: unsupported schema_version")
-        data = mapping(data.get("palettes"), "palettes")
+    data = (versioned_catalog(path.name, "palettes") if accents
+            else mapping(load(path.read_text(encoding="utf-8")), path.name))
     if not isinstance(name, str) or name not in data:
         raise ValueError(f"{path.name}: unknown preset {name!r}")
     if accents:
         return mapping(mapping(data[name], name).get("colors"), name + ".colors")
     return data[name]
+
+
+def identity_entry(name):
+    filename = "identity-profiles.yaml"
+    profiles = versioned_catalog(filename, "profiles")
+    field = f"{filename}.profiles.{name}"
+    entry = mapping(profiles.get(name), field, {
+        "name", "settings", "direction", "composition", "surfaces", "roles",
+        "theme_guidance", "art_colors",
+    })
+    settings = mapping(entry.get("settings"), field + ".settings", IDENTITY_FIELDS)
+    missing = IDENTITY_FIELDS - set(settings)
+    if missing:
+        raise ValueError(f"{field}: missing settings {sorted(missing)}")
+    for key in ("name", "direction", "composition", "surfaces"):
+        if not isinstance(entry.get(key), str) or not entry[key].strip():
+            raise ValueError(f"{field}.{key}: expected nonempty text")
+    for key in ("roles", "theme_guidance"):
+        guidance = mapping(entry.get(key), f"{field}.{key}")
+        if key == "theme_guidance" and set(guidance) != PAIR:
+            raise ValueError(f"{field}.{key}: expected light and dark")
+        if not guidance or any(not isinstance(v, str) or not v.strip() for v in guidance.values()):
+            raise ValueError(f"{field}.{key}: expected nonempty guidance")
+    if "art_colors" in entry:
+        refs = mapping(entry["art_colors"], field + ".art_colors")
+        colors(refs, set(refs), field + ".art_colors")
+    return entry
+
+
+def identity_guidance(entry, settings):
+    """Retain guidance only for compatible dimensions and requested themes."""
+    base = entry["settings"]
+    result = {"id": settings["identity-profile"], "name": entry["name"]}
+    if settings["art-direction"] == base["art-direction"]:
+        result["roles"] = entry["roles"]
+        result["theme_guidance"] = {k: v for k, v in entry["theme_guidance"].items()
+                                    if settings["themes"] in ("both", k)}
+        result["direction"] = entry["direction"]
+        if "art_colors" in entry:
+            result["art_colors"] = entry["art_colors"]
+    for field, key in (("composition-mode", "composition"), ("surface-treatment", "surfaces")):
+        if settings[field] == base[field]:
+            result[key] = entry[key]
+    return result
+
+
+def resolve_profiles(settings, entry=None):
+    """Return only the selected guidance. Keep user preferences separate from effects."""
+    selected = {}
+    identity = settings.get("identity-profile", "preserve")
+    if identity != "preserve":
+        selected["identity"] = identity_guidance(entry or identity_entry(identity), settings)
+    for kind, selector, option, variants in (
+        ("asset", "asset-style", "asset-color-mode", "color_modes"),
+        ("motion", "motion-profile", "motion-intensity", "intensities"),
+    ):
+        name, choice = settings[selector], settings[option]
+        if name == choice == "preserve":
+            continue
+        filename = f"{kind}-profiles.yaml"
+        profiles = versioned_catalog(filename, "profiles")
+        field = f"{filename}.profiles.{name}"
+        profile = dict(mapping(profiles.get(name), field))
+        options = mapping(profile.pop(variants, None), f"{field}.{variants}")
+        guidance = options.get(choice)
+        if not isinstance(guidance, str) or not guidance.strip():
+            raise ValueError(f"{field}.{variants}.{choice}: missing guidance")
+        selected[kind] = {"id": name, **profile}
+        if kind == "motion":
+            selected[kind]["effective_intensity"] = None if name == "static" else choice
+            selected[kind]["intensity_behavior"] = guidance
+        else:
+            selected[kind]["color_strategy"] = guidance
+    return selected
 
 
 def accent_colors(spec):
@@ -109,13 +211,35 @@ def layer(data, project=False):
     return values
 
 
-def resolve(invocation, project=None):
+def resolve(invocation, project=None, *, include_sources=False, include_profiles=False):
     saved = {} if project is None else layer(project, project=True)
     given = layer(invocation)
-    result = {"mode": "audit", "themes": "both", "preserve-layout": True,
-              "accent-mode": "preserve", **saved, **given}
-    if result["mode"] == "audit":
-        result.setdefault("scope", "all")
+    defaults = {"mode": "audit", "themes": "both", "preserve-layout": True,
+                "accent-mode": "preserve", "accent-distribution": "auto",
+                **dict.fromkeys(PROFILE_CHOICES, "preserve")}
+    # Keep the exact 0.4 output for legacy callers unless they request provenance.
+    if include_sources or (set(saved) | set(given)) & (set(ART_CHOICES) | {"identity-profile"}):
+        defaults.update(dict.fromkeys(ART_CHOICES, "preserve"))
+        defaults["identity-profile"] = "preserve"
+
+    saved_id = saved.get("identity-profile", "preserve")
+    identity = given.get("identity-profile", saved_id)
+    entry = identity_entry(identity) if identity != "preserve" else None
+    profile = layer(entry["settings"]) if entry else {}
+    layers = [("default", defaults), ("project", saved)]
+    # A stored profile supplies the base for its saved refinements. Switching
+    # profiles replaces only the identity dimensions, never operational fields.
+    if entry:
+        layers.insert(1 if identity == saved_id else 2, (f"profile:{identity}", profile))
+    layers.append(("invocation", given))
+    result, sources = {}, {}
+    for origin, values in layers:
+        result.update(values)
+        sources.update(dict.fromkeys(values, origin))
+    if result["mode"] == "audit" and "scope" not in result:
+        result["scope"] = "all"
+        sources["scope"] = "default"
+
     targets = dict(saved.get("color-overrides", {}))
     if given.get("color-overrides") == {}:
         targets.clear()
@@ -132,6 +256,27 @@ def resolve(invocation, project=None):
         resolved[target] = {k: spec.get(k, pair.get(k)) for k in ("light", "dark")
                             if result["themes"] in ("both", k)}
     result["color-overrides"] = resolved
+    if include_sources:
+        sources.setdefault("color-overrides", "default")
+        bindings = {
+            target: {"source": "invocation" if target in given.get("color-overrides", {}) else "project",
+                     "binding": spec}
+            for target, spec in targets.items()
+        }
+        if len({binding["source"] for binding in bindings.values()}) > 1:
+            sources["color-overrides"] = "mixed"
+        result["sources"] = sources
+        result["override-sources"] = bindings
+        result["replaced-project-fields"] = sorted(
+            field for field in saved
+            if saved[field] != (targets if field == "color-overrides" else result[field])
+        )
+    if entry or include_profiles:
+        # Validate the active asset and motion catalog references even when
+        # callers only need the expanded settings of a complete profile.
+        guidance = resolve_profiles(result, entry)
+        if include_profiles:
+            result["profiles"] = guidance
     return result
 
 
@@ -139,12 +284,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("invocation", nargs="?", type=Path, help="YAML request, defaults to stdin")
     parser.add_argument("--project", type=Path, help="optional versioned identity YAML")
+    parser.add_argument("--profiles", action="store_true",
+                        help="include selected identity, asset and motion guidance")
+    parser.add_argument("--sources", action="store_true",
+                        help="include explicit defaults, decision origins and retained target bindings")
     args = parser.parse_args()
     try:
         request = load(args.invocation.read_text(encoding="utf-8") if args.invocation else sys.stdin.read())
         saved = load(args.project.read_text(encoding="utf-8")) if args.project else None
         if args.project and saved is None:
             raise ValueError("project: empty configuration")
-        print(json.dumps(resolve(request, saved), indent=2))
+        settings = resolve(request, saved, include_sources=args.sources, include_profiles=args.profiles)
+        print(json.dumps(settings, indent=2, ensure_ascii=False))
     except (OSError, ValueError, yaml.YAMLError) as exc:
         parser.error(str(exc))

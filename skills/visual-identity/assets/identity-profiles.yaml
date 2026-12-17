@@ -1,0 +1,112 @@
+schema_version: 1
+
+profiles:
+  editorial-elegance:
+    name: Editorial Elegance
+    settings:
+      palette: petroleum-blue
+      accent-palette: editorial
+      accent-mode: expressive
+      accent-distribution: categorical
+      asset-style: realistic
+      asset-color-mode: hybrid
+      motion-profile: cinematic
+      motion-intensity: moderate
+      art-direction: editorial
+      composition-mode: enhanced
+      surface-treatment: atmospheric
+    direction: Realismo editorial atemporal com materiais plausíveis, texturas seletivas, luz direcional suave e sombras coerentes. Usar azul petróleo como referência e toques contidos de cobre, terracota ou dourado.
+    composition: Dar presença ao elemento institucional com enquadramento cinematográfico, profundidade discreta e espaço negativo em torno da tipografia.
+    surfaces: Concentrar a atmosfera nos destaques e preservar fundos neutros sob leitura e interação.
+    roles:
+      hero: Evidenciar o material e o volume do motivo principal sem competir com o título.
+      work: Manter o ritmo tipográfico e reservar os acentos para distinções úteis.
+      compact: Preferir marca simplificada, contorno nítido e recortes legíveis.
+    theme_guidance:
+      light: Usar luz difusa sobre bases claras e separar planos por sombras suaves.
+      dark: Conservar detalhes em sombras profundas e limitar reflexos metálicos aos pontos focais.
+
+  transformation-glow:
+    name: Transformation Glow
+    settings:
+      palette:
+        primary: "#6654A1"
+        primary_dark: "#B5A6F0"
+        primary_soft: "#EBE5F5"
+        primary_deep: "#30283F"
+      accent-palette: aurora
+      accent-mode: expressive
+      accent-distribution: categorical
+      asset-style: luminous
+      asset-color-mode: hybrid
+      motion-profile: luminous
+      motion-intensity: expressive
+      art-direction: luminous
+      composition-mode: enhanced
+      surface-treatment: atmospheric
+    art_colors:
+      turquoise: "#15C7B7"
+      luminous-blue: "#3A7CFF"
+      violet: "#9B5CFF"
+      peach: "#F3B29D"
+      deep-charcoal: "#0D0E12"
+    direction: Sugerir transformação por iridescência controlada e reflexos que acompanham a forma, com volume e incidência de luz plausíveis.
+    composition: Organizar planos de profundidade em torno do motivo institucional e manter os efeitos fora da área de leitura.
+    surfaces: Graduar a luz suavemente em áreas expressivas. Evitar neon generalizado e partículas permanentes.
+    roles:
+      hero: Integrar a iluminação ao sujeito e preservar o núcleo legível sem halo.
+      celebration: Concentrar energia em realces localizados, com rastros ou partículas apenas se o movimento permitir.
+      work: Usar superfícies sóbrias e contraste estável para tarefas prolongadas.
+    theme_guidance:
+      light: Delimitar a forma por bordas e reflexos coloridos de menor intensidade sobre base clara.
+      dark: Preservar profundidade em fundos escuros com luz localizada e sem ofuscamento.
+
+  botanical-realism:
+    name: Botanical Realism
+    settings:
+      palette: forest-green
+      accent-palette: botanical
+      accent-mode: subtle
+      accent-distribution: categorical
+      asset-style: realistic
+      asset-color-mode: hybrid
+      motion-profile: natural
+      motion-intensity: subtle
+      art-direction: botanical
+      composition-mode: enhanced
+      surface-treatment: atmospheric
+    direction: Sugerir crescimento e equilíbrio por materiais naturais, luz filtrada, verdes profundos e neutros quentes.
+    composition: Usar contornos orgânicos e respiro em torno do sujeito. Incluir elementos ambientais apenas quando pertencem à identidade existente.
+    surfaces: Preferir texturas discretas fora dos blocos de conteúdo e passagens suaves de luz.
+    roles:
+      hero: Evidenciar textura e gesto delicado do motivo existente sem inventar plantas, animais ou objetos.
+      categories: Distinguir grupos por detalhes pequenos e consistentes.
+      work: Conservar fundos tranquilos e livres de padrões sob o texto.
+    theme_guidance:
+      light: Favorecer luz natural difusa e neutros quentes com separação clara dos planos.
+      dark: Usar sombras abertas e realces suaves para preservar textura e contorno.
+
+  minimal-realism:
+    name: Minimal Realism
+    settings:
+      palette: forest-green
+      accent-palette: earth
+      accent-mode: subtle
+      accent-distribution: section
+      asset-style: realistic
+      asset-color-mode: natural
+      motion-profile: natural
+      motion-intensity: subtle
+      art-direction: minimal
+      composition-mode: enhanced
+      surface-treatment: neutral
+    direction: Valorizar forma e proporção com realismo contido, iluminação natural simples e poucos efeitos.
+    composition: Concentrar o detalhe em um ponto focal com espaço suficiente, mantendo silhuetas claras e amplo espaço negativo.
+    surfaces: Preferir bases neutras, com separação funcional e sem ornamentos concorrentes.
+    roles:
+      hero: Reservar a representação detalhada para áreas amplas.
+      compact: Reduzir textura e manter os traços essenciais da silhueta.
+      work: Manter hierarquia clara com ênfase discreta por seção.
+    theme_guidance:
+      light: Usar sombras de contato suaves e manter bordas visíveis em fundos claros.
+      dark: Preservar a silhueta por contraste tonal sem acrescentar brilho decorativo.

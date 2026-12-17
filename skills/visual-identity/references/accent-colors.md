@@ -1,6 +1,6 @@
 # Complementary color systems
 
-Version 0.2.0 adds optional accent modes, theme pairs, target overrides, and reusable project settings. With no new settings, 0.1.0 requests keep the existing secondary colors and workflow. The catalog and project file each have their own schema version.
+Use the project's actual roles and consumers to distribute accents. The resolver validates settings and expands colors. It cannot infer categories or establish visible use.
 
 ## Decide what a color means
 
@@ -23,9 +23,37 @@ Use the [existing token layers](design-tokens.md#token-layers). A primitive such
 | `subtle` | Limit complementary emphasis primarily to icons, illustrations, category indicators and small details. |
 | `expressive` | Also allow selected headings, borders and tinted surfaces. Check hierarchy across the whole view. |
 
-Specific target overrides are deliberate exceptions to the general mode. Disclose them, especially in `preserve` or `monochrome`. No mode or override can bypass scope, protected semantics, or accessibility.
+## Choose the association
 
-Choose the smallest useful subset. For each proposed assignment, explain its purpose and identify the exact consumer. Keep unmapped roles as they are. Never assign by list position, cycle colors across features, or use the entire palette by default. Compare brand, categories, and statuses together in both themes. Reduce competing emphasis and follow [accessibility checks](accessibility.md) and [validation checks](validation.md).
+`accent-mode` controls intensity and eligible surfaces. `accent-distribution` controls which meanings share an association. Neither expands scope, authorizes layout changes or overrides accessibility.
+
+| Distribution | Association | With `subtle` | With `expressive` |
+| --- | --- | --- | --- |
+| `auto` (default) | Keep the 0.3.0 strategy. Identify relevant roles in context without imposing a grouping. | Select small details by role. | Consider additional surfaces where emphasis serves a purpose. |
+| `section` | Share a dominant identity within a section or domain. Retain functional and essential category distinctions. | Repeat the section accent in indicators. | Carry the section identity into selected borders and tints. |
+| `categorical` | Distinguish meaningful categories, features, stages or components within a section. Retain the common section and brand hierarchy. | Differentiate icons, markers and narrow rules. | Also distinguish selected titles, borders and surfaces. |
+
+Start from stable category IDs, including repeated instances on different routes. Reordering or filtering must preserve the association. If distinguishable colors run out, group related roles by meaning and use independent cues such as labels, symbols or patterns. Never cycle colors by position or alternate them for variety.
+
+In `preserve` and `monochrome`, no distribution introduces new complementary colors automatically. Explicit `color-overrides` win over automatic associations, including as deliberate exceptions to these modes. Disclose exceptions. Protect semantic status colors, scope, contrast and untargeted themes.
+
+## Trace accent coverage
+
+Whenever an accent palette is active, account for every resolved slot in the [report](validation.md#validation-report). First inventory real roles, including those with no assignment. Trace each slot through these distinct stages, stopping at the last supported by evidence.
+
+| Stage | Evidence to record |
+| --- | --- |
+| Available | Selected catalog entry and original pair, or custom input without a catalog entry. |
+| Resolved | Slot ID and light/dark values after selection and edits. |
+| Associated | Role or category ID, feature, reason and source of the binding. Label proposals separately from approved mappings. |
+| Implemented | Actual component and property consuming the role, source location and any per-theme override or derived contrast value with measurement. |
+| Observed | Visible surface, route, state and theme with rendered evidence. Label preview and application observations separately. |
+
+Inspect the rendered result for overrides, blending, hidden states and competing emphasis. A token declaration or matching hex alone proves no visible use. A brand and an accent may even share the same pair. Trace the binding before attributing that color. Distinguish a confirmed unused slot from a consumer whose rendering remains unverified.
+
+For slots with no consumers, look for unmet needs in existing recognition cues, categories, progress milestones, rewards or non-status highlights. In `expressive`, review the range of hues across relevant views for useful distinctions. Preserve brand hierarchy. Do not invent features, displace status colors or require every slot on every screen. Give an explicit reason for each unused slot and identify missing evidence separately.
+
+Choose the smallest useful subset. Keep unmapped roles unchanged. Compare brand, categories and statuses together using [accessibility checks](accessibility.md).
 
 ## Select independent palettes
 
@@ -54,15 +82,19 @@ Look for the owner's specified file or an established project convention, such a
 
 Resolve from lowest to highest priority.
 
-1. Start with the [skill defaults](../SKILL.md#input-contract).
-2. Expand each selected preset from its own catalog. Brand and accent names have separate namespaces.
-3. Apply project settings and any local slot edits to the selected preset.
-4. Apply explicit invocation fields. Each palette input replaces its entire saved selection, including local edits. A new accent selection rebinds retained slot references by ID. Report changes in the preview or implementation summary.
+1. Start with the [skill defaults](../SKILL.md#input-contract). With no identity profile, resolve the existing color, artwork and motion settings as before.
+2. Expand the saved identity profile as a base, then apply saved project fields. Re-selecting that same profile retains its approved refinements. Explicit `identity-profile: preserve` bypasses profile expansion for this run while retaining separately stored fields and target bindings.
+3. A different, explicitly selected [identity profile](../assets/identity-profiles.yaml) replaces only its eleven identity dimensions. Its settings cannot include operational controls, target overrides or a nested identity. Expand named palettes in their own namespaces and validate custom colors. Review displaced project settings, especially local palette edits, before applying.
+4. Explicit invocation fields win individually, including `preserve` or `auto` where supported. Each palette input replaces the entire selection, including local edits. A new accent selection rebinds retained slot references by ID. Report changes and check their meaning.
 5. Resolve specific overrides against the effective palette. Merge by exact target ID. An explicit entry replaces that target's entire saved entry. Other targets survive. An explicit `color-overrides: {}` clears saved assignments for this run. A literal theme value wins over the referenced slot for that theme only.
 
 Use stable project IDs for roles, categories, components or features. Trace each to its actual scope. If several mappings reach one consumer, prefer the narrowest applicable target. Flag equally specific conflicting mappings. Only change requested themes. Keep the other theme as a control.
 
 Save a versioned project file only when requested as part of `mode: apply` (or when updating an existing project identity file during `apply`). In `audit` or `preview`, propose its contents without writing it. Record the effective choices and applied assignments, including any derived values needed to reproduce the result. Preserve unrelated project decisions and untargeted theme values. Never overwrite a complete pair with a single-theme change. Do not commit the file without explicit permission.
+
+Schema 1 accepts the profile ID and individual refinements. Save the approved profile and necessary refinements without copying the resolver output. Re-resolve the proposed file and verify the same effective identity before writing. Retain approved mappings unless explicitly changed. Use the existing authoritative project configuration and `color-overrides` to record stable category or role IDs and slot references. Reuse the same binding across themes, routes and related components. Where no file is authorized, keep the project's existing token mapping authoritative and report the approved associations. Avoid parallel registries.
+
+When changing palettes, check that rebound slots still serve the approved meaning and remain distinct and accessible. Report missing references or conflicts and pause affected edits for a decision. Never silently choose another slot. Persist only approved decisions that leave unrelated scopes and themes intact. Keep an inactive intensity separate from static playback. Leave equivalent files untouched. Runtime guidance, provenance, approval evidence and execution mode are outside the project schema.
 
 ### Example project file
 
@@ -72,6 +104,7 @@ Use integer `schema_version: 1` and the invocation fields relevant to the projec
 schema_version: 1
 palette: petroleum-blue
 accent-mode: subtle
+accent-distribution: categorical
 accent-palette:
   preset: editorial
   colors:
@@ -90,58 +123,6 @@ color-overrides:
 - Each override takes an `accent` reference, a complete `light` and `dark` pair, or a reference with literal theme edits. A reference needs a matching slot even if a literal is supplied. A literal pair works without a palette.
 - If no accent source is supplied, retain existing secondary colors unless the mode calls for brand tones. For a requested new complementary treatment, seek the missing choice if existing colors or explicit pairs cannot meet the request. For an accent-only task, retain the existing brand. Resolve unclear scope before changing anything.
 - Reject malformed YAML, duplicate or unknown keys, unsupported versions, invalid values, incomplete pairs, unknown presets or slots, and ambiguous or nonexistent targets. Identify the field and expected correction. Stay read-only until resolved. Never pick a different preset, invent a target, or copy one theme into another.
-- When Python 3.9+ and PyYAML are available, optionally run [the read-only resolver](../scripts/resolve.py) from the skill folder with `python3 scripts/resolve.py request.yaml --project path/to/identity.yaml`. Omit `--project` when absent. Omit the request path to read YAML from stdin. The JSON contains candidate colors and only the requested sides of target overrides. Available slots are not assignments. Without the helper, follow these same rules manually. Check target existence, semantic conflicts, and rendered accessibility separately.
+- The [read-only resolver](../scripts/resolve.py) expands candidate colors and filters target overrides by requested themes. Use `--sources` to show effective defaults, per-field sources, target bindings and replaced project fields. Check retained bindings against the effective palette even when their IDs are unchanged. `--profiles` includes applicable guidance. For unchanged 0.4 inputs the default JSON omits the four implicit `preserve` fields to retain the original output shape. Verify actual consumers, semantic conflicts and rendered accessibility separately.
 
-## Invocation examples
-
-### Brand only
-
-```yaml
-palette: petroleum-blue
-mode: preview
-```
-
-### Subtle accents
-
-```yaml
-palette: petroleum-blue
-accent-palette: editorial
-accent-mode: subtle
-scope: all
-mode: preview
-themes: both
-preserve-layout: true
-```
-
-### Expressive accents
-
-```yaml
-palette: mineral-violet
-accent-palette: aurora
-accent-mode: expressive
-mode: preview
-themes: both
-```
-
-### Fully custom identity
-
-```yaml
-palette:
-  primary: "#314E82"
-  primary_dark: "#A5C4FF"
-  primary_soft: "#E8EFFF"
-  primary_deep: "#192B49"
-scope: frontend
-mode: preview
-themes: both
-preserve-layout: true
-accent-mode: subtle
-accent-palette:
-  colors:
-    accent-1: {light: "#435F51", dark: "#9BCEB2"}
-    accent-2: {light: "#725182", dark: "#CEB8E4"}
-color-overrides:
-  research-icon: {accent: accent-1}
-  collection-marker: {accent: accent-2, dark: "#D2BDEA"}
-  milestone: {light: "#806526", dark: "#D4B86F"}
-```
+See [declarative examples](examples.md) for preset and custom requests.

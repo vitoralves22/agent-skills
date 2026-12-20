@@ -1,0 +1,14 @@
+interface:
+  display_name: Backend Architecture
+  short_description: Refatore APIs REST com arquitetura e segurança
+  default_prompt: Use $backend-architecture para diagnosticar e planejar a evolução
+    segura do backend.
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

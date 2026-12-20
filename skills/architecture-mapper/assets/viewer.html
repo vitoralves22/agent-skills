@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Architecture · Static dependencies</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font: 15px system-ui;
+      color: #173442;
+      background: #f1f5f6;
+      margin: 2vw;
+    }
+    h1 {
+      letter-spacing: -0.04em;
+    }
+    header,
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 14px 0;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      padding: 9px;
+      border: 1px solid #8faab3;
+      border-radius: 6px;
+      background: white;
+      color: inherit;
+      max-width: 100%;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus {
+      background: #d8f3e9;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
+      gap: 14px;
+    }
+    section {
+      min-width: 0;
+      background: white;
+      padding: 15px;
+      border-radius: 12px;
+    }
+    h2 {
+      font-size: 17px;
+      overflow-wrap: anywhere;
+    }
+    .canvas {
+      height: 58vh;
+      overflow: auto;
+      background: #f7fafc;
+      touch-action: none;
+      cursor: grab;
+      border: 1px solid #d7e2e7;
+    }
+    svg {
+      display: block;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 13px/1.6 monospace;
+    }
+    summary {
+      cursor: pointer;
+      padding: 10px 0;
+    }
+    small {
+      color: #415f70;
+    }
+    a {
+      color: #00645f;
+    }
+  </style>
+  <h1>Architecture explorer</h1>
+  <div id="summary"></div>
+  <header>
+    <select id="module" aria-label="Module"></select
+    ><select id="layer" aria-label="Layer"></select
+    ><input
+      type="search"
+      id="query"
+      placeholder="Search classes"
+      aria-label="Search classes"
+    /><select id="pick" aria-label="Class"></select>
+  </header>
+  <nav>
+    <button id="overview">Overview</button
+    ><button id="minus" aria-label="Zoom out">−</button
+    ><button id="reset">100%</button
+    ><button id="plus" aria-label="Zoom in">+</button
+    ><small
+      >→ depends on · solid = heritage or field · dashed = signature or generic
+      · select a type to explore</small
+    >
+  </nav>
+  <main></main>
+  <script type="application/json" id="payload">
+    MODEL_DATA
+  </script>
+  <script>
+    const { models, delta } = JSON.parse(
+      document.getElementById("payload").textContent,
+    );
+    const el = (id) => document.getElementById(id);
+    const make = (name, value) => {
+      const e = document.createElement(name);
+      if (value != null) e.textContent = value;
+      return e;
+    };
+    const all = new Map(models.flatMap((m) => m.nodes.map((n) => [n.id, n])));
+    const focus = new Set(models.flatMap((m) => m.focus));
+    const classes = [...all.values()].filter((n) => focus.has(n.id));
+    const mode = models[0].groupBy === "none" ? "module" : models[0].groupBy;
+    let zoom = 1,
+      selected = "";
+    function details(title, value) {
+      const box = make("details");
+      box.append(make("summary", title), make("pre", value));
+      return box;
+    }
+    if (delta) {
+      el("summary").append(
+        make(
+          "strong",
+          delta.added.length +
+            " IDs added · " +
+            delta.removed.length +
+            " IDs removed · " +
+            delta.modified.length +
+            " modified · " +
+            delta.edgesAdded.length +
+            " links added · " +
+            delta.edgesRemoved.length +
+            " removed",
+        ),
+      );
+      el("summary").append(
+        make(
+          "p",
+          Object.keys(delta.confirmed).length +
+            " confirmed correspondences · " +
+            delta.possibleRenames.length +
+            " unverified rename candidates. Counts use raw IDs.",
+        ),
+      );
+      const changes = make("details");
+      changes.append(make("summary", "Inspect changes and possible matches"));
+      el("summary").append(changes);
+      for (const key of [
+        "added",
+        "removed",
+        "modified",
+        "confirmed",
+        "reconciled",
+        "possibleRenames",
+        "responsibilitySignals",
+        "edgesAdded",
+        "edgesRemoved",
+        "indicators",
+        "metricDeltas",
+        "moduleChanges",
+        "persistenceChanges",
+      ]) {
+        if (delta[key])
+          changes.append(details(key, JSON.stringify(delta[key], null, 2)));
+      }
+    }
+    for (const k of ["module", "layer"]) {
+      el(k).add(new Option("All " + k + "s", ""));
+      for (const v of [...new Set(classes.map((n) => n[k]))].sort())
+        el(k).add(new Option(v, v));
+      el(k).onchange = filter;
+    }
+    function matches(n) {
+      return (
+        focus.has(n.id) &&
+        ["module", "layer"].every(
+          (k) => !el(k).value || el(k).value === n[k],
+        ) &&
+        n.qualified.toLowerCase().includes(el("query").value.toLowerCase())
+      );
+    }
+    function filter() {
+      const list = classes.filter(matches);
+      el("pick").replaceChildren(
+        new Option("Choose class (" + list.length + ")", ""),
+      );
+      for (const n of list) el("pick").add(new Option(n.qualified, n.id));
+      const exact = list.find(
+        (n) => n.name.toLowerCase() === el("query").value.toLowerCase(),
+      );
+      selected = el("query").value && list.length ? (exact || list[0]).id : "";
+      el("pick").value = selected;
+      draw();
+    }
+    function choose(id) {
+      selected = id;
+      el("pick").value = id;
+      draw();
+    }
+    el("query").oninput = filter;
+    el("pick").onchange = () => choose(el("pick").value);
+    el("overview").onclick = () => {
+      for (const k of ["module", "layer", "query"]) el(k).value = "";
+      filter();
+    };
+    function svgTag(tag, attrs, text) {
+      const x = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) x.setAttribute(k, v);
+      if (text != null) x.textContent = text;
+      return x;
+    }
+    function scale(value) {
+      zoom = Math.max(0.3, Math.min(3, value));
+      el("reset").textContent = Math.round(zoom * 100) + "%";
+      document.querySelectorAll("svg").forEach((s) => {
+        s.setAttribute("width", s.viewBox.baseVal.width * zoom);
+        s.setAttribute("height", s.viewBox.baseVal.height * zoom);
+      });
+    }
+    el("minus").onclick = () => scale(zoom / 1.2);
+    el("plus").onclick = () => scale(zoom * 1.2);
+    el("reset").onclick = () => scale(1);
+    function diagram(panel, rows, title) {
+      const wide = Math.max(
+        182,
+        ...rows.flatMap((r) => [r.a.length * 8 + 32, r.b.length * 8 + 32]),
+      );
+      const width = Math.max(2 * wide + 170, title.length * 8 + 24),
+        height = 60 + rows.length * 56;
+      const svg = svgTag("svg", {
+        xmlns: "http://www.w3.org/2000/svg",
+        viewBox: "0 0 " + width + " " + height,
+        "font-family": "monospace",
+        "font-size": 13,
+      });
+      svg.append(
+        svgTag("rect", { width, height, fill: "#f7fafc" }),
+        svgTag("text", { x: 12, y: 24, fill: "#173442" }, title),
+      );
+      rows.forEach((row, i) => {
+        const y = 60 + 56 * i;
+        for (const [x, key] of [
+          [10, "a"],
+          [wide + 160, "b"],
+        ]) {
+          const box = svgTag("g", {});
+          const action = row[key + "Click"];
+          if (action) {
+            box.style.cursor = "pointer";
+            box.onclick = action;
+            box.setAttribute("tabindex", "0");
+            box.setAttribute("role", "button");
+            box.onkeydown = (e) => {
+              if (e.key === "Enter") action();
+            };
+          }
+          box.append(
+            svgTag("rect", {
+              x,
+              y: y - 20,
+              width: wide,
+              height: 40,
+              rx: 5,
+              fill: row[key + "Focus"] ? "#c1eee2" : "white",
+              stroke: "#39706e",
+            }),
+            svgTag("text", { x: x + 10, y: y + 5, fill: "#113c43" }, row[key]),
+          );
+          svg.append(box);
+        }
+        svg.append(
+          svgTag("path", {
+            d: "M" + (wide + 10) + " " + y + " h148 l-8 -5 m8 5 l-8 5",
+            stroke: "#335a70",
+            fill: "none",
+            "stroke-dasharray": ["signature", "generic"].includes(row.label)
+              ? "5 3"
+              : "none",
+          }),
+          svgTag(
+            "text",
+            {
+              x: wide + 85,
+              y: y - 8,
+              "text-anchor": "middle",
+              fill: "#335a70",
+            },
+            row.label,
+          ),
+        );
+      });
+      const area = make("div");
+      area.className = "canvas";
+      area.tabIndex = 0;
+      area.append(svg);
+      let drag;
+      area.onpointerdown = (e) => {
+        drag = [
+          e.clientX + area.scrollLeft,
+          e.clientY + area.scrollTop,
+          e.clientX,
+          e.clientY,
+        ];
+      };
+      area.onpointermove = (e) => {
+        if (drag && Math.hypot(e.clientX - drag[2], e.clientY - drag[3]) > 5) {
+          area.setPointerCapture(e.pointerId);
+          area.scrollLeft = drag[0] - e.clientX;
+          area.scrollTop = drag[1] - e.clientY;
+        }
+      };
+      area.onpointerup = area.onpointercancel = () => (drag = null);
+      const save = make("button", "Export SVG");
+      save.onclick = () => {
+        const copy = svg.cloneNode(true);
+        copy.setAttribute("width", width);
+        copy.setAttribute("height", height);
+        const link = make("a");
+        link.href = URL.createObjectURL(
+          new Blob([new XMLSerializer().serializeToString(copy)], {
+            type: "image/svg+xml",
+          }),
+        );
+        link.download = "architecture.svg";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      };
+      panel.append(area, save);
+    }
+    function draw() {
+      const main = document.querySelector("main");
+      main.replaceChildren();
+      models.forEach((m, index) => {
+        const panel = make("section");
+        main.append(panel);
+        const caption =
+          (delta ? (index ? "After" : "Before") : "Snapshot") +
+          " · " +
+          m.revision.slice(0, 12) +
+          (m.revision === "WORKTREE"
+            ? " · " + m.snapshotHash.slice(0, 10)
+            : "");
+        panel.append(make("h2", caption));
+        const ids = new Map(m.nodes.map((n) => [n.id, n]));
+        let id = selected;
+        if (delta && selected)
+          id = index
+            ? delta.confirmed[selected] || selected
+            : Object.keys(delta.confirmed).find(
+                (k) => delta.confirmed[k] === selected,
+              ) || selected;
+        const node = ids.get(id);
+        if (id && !node) {
+          panel.append(make("p", "Absent from this revision"));
+          return;
+        }
+        const active = new Set(m.nodes.filter(matches).map((n) => n.id));
+        const edges = m.edges.filter((e) =>
+          id
+            ? e.from === id || e.to === id
+            : active.has(e.from) || active.has(e.to),
+        );
+        if (node) {
+          panel.append(
+            make("h2", node.qualified),
+            make(
+              "small",
+              node.path ? node.path + ":" + node.line : "External type",
+            ),
+          );
+          const fields = node.fields.map((f) => f.name + " : " + f.type);
+          const methods = node.methods
+            .filter(
+              (f) =>
+                m["detail-level"] === "complete" || f.visibility !== "private",
+            )
+            .map(
+              (f) =>
+                f.name +
+                "(" +
+                f.params.map((p) => p.type).join(", ") +
+                ") " +
+                f.return,
+            );
+          if (m["detail-level"] !== "overview")
+            panel.append(details("Members", fields.concat(methods).join("\n")));
+        } else {
+          panel.append(
+            make("p", active.size + " declarations · grouped by " + mode),
+          );
+          for (const [key, group] of Object.entries(m.groups)) {
+            const count = group.filter((k) => active.has(k)).length;
+            if (!count) continue;
+            const b = make("button", key + " (" + count + ")");
+            b.onclick = () => {
+              if (mode === "package") {
+                el("query").value = key;
+              } else {
+                el(mode).value = key;
+              }
+              filter();
+              choose(group.find((k) => active.has(k)));
+            };
+            panel.append(b);
+          }
+        }
+        const rows = [];
+        const neighbors = new Set(
+          edges.flatMap((edge) => [edge.from, edge.to]),
+        );
+        const frequencies = new Map();
+        for (const key of neighbors) {
+          const name = ids.get(key).name;
+          frequencies.set(name, (frequencies.get(name) || 0) + 1);
+        }
+        if (id) {
+          for (const e of edges) {
+            const row = { label: e.kind };
+            for (const [k, v] of [
+              ["a", e.from],
+              ["b", e.to],
+            ]) {
+              const endpoint = ids.get(v);
+              row[k] =
+                frequencies.get(endpoint.name) === 1
+                  ? endpoint.name
+                  : endpoint.qualified;
+              row[k + "Click"] = () => choose(v);
+              row[k + "Focus"] = id === v;
+            }
+            rows.push(row);
+          }
+          if (!rows.length)
+            rows.push({
+              a: node.qualified,
+              b: "No resolved links",
+              label: "isolated",
+              aFocus: true,
+            });
+        } else {
+          for (const item of m.macro) {
+            const visible = item.edgeIndexes.filter(
+              (i) => active.has(m.edges[i].from) || active.has(m.edges[i].to),
+            );
+            const count = visible.length;
+            if (count)
+              rows.push({
+                a: item.source,
+                b: item.target,
+                label: count + " links",
+                aClick: () => choose(m.edges[visible[0]].from),
+                bClick: () => choose(m.edges[visible[0]].to),
+              });
+          }
+          if (!rows.length)
+            for (const [key, group] of Object.entries(m.groups)) {
+              const list = group.filter((k) => active.has(k));
+              if (list.length)
+                rows.push({
+                  a: key,
+                  b: list.length + " declarations",
+                  label: "contains",
+                  aClick: () => choose(list[0]),
+                });
+            }
+        }
+        if (rows.length)
+          diagram(panel, rows, caption + " · " + (node ? node.name : mode));
+        else panel.append(make("p", "No matches"));
+        if (id)
+          panel.append(
+            details("Source evidence", JSON.stringify(edges, null, 2)),
+          );
+        if (m.review)
+          panel.append(
+            details(
+              "Static indicators and heuristics",
+              JSON.stringify(id ? m.review.metrics[id] : m.review, null, 2),
+            ),
+          );
+        if (m.warnings.length)
+          panel.append(details("Coverage warnings", m.warnings.join("\n")));
+      });
+      scale(zoom);
+    }
+    filter();
+  </script>
+</html>
